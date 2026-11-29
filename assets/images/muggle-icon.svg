@@ -1,9 +1,6 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">
-  <rect width="512" height="512" fill="#208AEF"/>
-  <!-- 약속 장소 핀 + 가운데로 모이는 세 사람(점) -->
-  <path d="M256 430 C200 350 136 296 136 224 A120 120 0 1 1 376 224 C376 296 312 350 256 430 Z" fill="#FFFFFF"/>
-  <circle cx="256" cy="224" r="22" fill="#208AEF"/>
-  <circle cx="256" cy="166" r="14" fill="#208AEF" opacity="0.55"/>
-  <circle cx="306" cy="253" r="14" fill="#208AEF" opacity="0.55"/>
-  <circle cx="206" cy="253" r="14" fill="#208AEF" opacity="0.55"/>
-</svg>
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512"><rect width="512" height="512" fill="#9CC6E0"/><g transform="translate(256 256) scale(1.05) translate(-256 -267)">
+  <path d="M256 430 C200 350 136 296 136 224 A120 120 0 1 1 376 224 C376 296 312 350 256 430 Z" transform="translate(20 20)" fill="#1D2A33"/>
+  <path d="M256 430 C200 350 136 296 136 224 A120 120 0 1 1 376 224 C376 296 312 350 256 430 Z" fill="#FFFFFF" stroke="#1D2A33" stroke-width="12" stroke-linejoin="round"/>
+  <circle cx="256" cy="166" r="15" fill="#1D2A33"/><circle cx="306" cy="253" r="15" fill="#1D2A33"/><circle cx="206" cy="253" r="15" fill="#1D2A33"/>
+  <circle cx="256" cy="224" r="26" fill="#E4002B" stroke="#1D2A33" stroke-width="8"/>
+</g></svg>

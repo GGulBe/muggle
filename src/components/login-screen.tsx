@@ -3,10 +3,11 @@ import * as WebBrowser from 'expo-web-browser';
 import { useState } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, Text } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import Svg, { Path } from 'react-native-svg';
 
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
-import { Neo, Palette, Spacing } from '@/constants/theme';
+import { Palette, Spacing } from '@/constants/theme';
 import { isConfigured, setSessionFromUrl, supabase } from '@/lib/supabase';
 
 WebBrowser.maybeCompleteAuthSession(); // 웹에서만 필요
@@ -67,8 +68,18 @@ export function LoginScreen() {
             accessibilityRole="button"
             onPress={onPress}
             disabled={busy}
-            style={({ pressed }) => [styles.kakao, pressed && Neo.pressed]}>
-            {busy ? <ActivityIndicator color="#191919" /> : <Text style={styles.kakaoText}>카카오로 시작하기</Text>}
+            style={({ pressed }) => [styles.kakao, pressed && styles.pressed]}>
+            {busy ? (
+              <ActivityIndicator color="#191919" />
+            ) : (
+              <>
+                {/* 카카오 심볼(말풍선): 모양·비율·색 변경 금지 */}
+                <Svg width={18} height={18} viewBox="0 0 18 18">
+                  <Path fill="#000000" d="M9 1C4.58 1 1 3.79 1 7.21c0 2.21 1.49 4.16 3.73 5.25l-.95 3.48c-.08.3.26.54.52.37l4.13-2.73c.19.02.38.03.57.03 4.42 0 8-2.79 8-6.21S13.42 1 9 1z" />
+                </Svg>
+                <Text style={styles.kakaoText}>카카오 로그인</Text>
+              </>
+            )}
           </Pressable>
         ) : (
           <ThemedText type="small" style={styles.center}>
@@ -89,10 +100,12 @@ const styles = StyleSheet.create({
   container: { flex: 1 },
   inner: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: Spacing.four, padding: Spacing.four },
   center: { textAlign: 'center' },
-  // 카카오 로그인 버튼 가이드: #FEE500 배경, 85% 검정 글자
+  // 카카오 로그인 디자인 가이드를 그대로 따른다 (네오 브루탈 테두리·그림자 없이):
+  // #FEE500 배경, 검정 말풍선 심볼, 85% 검정 '카카오 로그인', 모서리 12px, 시스템 서체
   kakao: {
-    alignSelf: 'stretch', maxWidth: 360, height: 52, ...Neo.box, ...Neo.shadow,
+    flexDirection: 'row', gap: 8, alignSelf: 'stretch', maxWidth: 360, height: 52, borderRadius: 12,
     backgroundColor: '#FEE500', alignItems: 'center', justifyContent: 'center',
   },
-  kakaoText: { color: 'rgba(0,0,0,0.85)', fontSize: 16, fontWeight: '800' },
+  pressed: { opacity: 0.85 },
+  kakaoText: { color: 'rgba(0,0,0,0.85)', fontSize: 16 },
 });

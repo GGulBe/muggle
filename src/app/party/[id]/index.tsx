@@ -117,8 +117,9 @@ export default function PartyScreen() {
   // 최다 득표 동점 후보 (2곳 이상이면 룰렛)
   const top = counts ? Math.max(0, ...counts.values()) : 0;
   const tied = counts ? candidates.filter((c) => (counts.get(c.place_id) ?? 0) === top) : [];
-  // 이동시간 막대: 후보 중 가장 긴 최대 이동시간을 100%로, 최대 이동시간이 가장 짧은 후보가 '가장 공평'
-  const travelScale = Math.max(1, ...candidates.map((c) => c.max_min));
+  // 이동시간 막대: 0분이 아니라 후보 중 가장 짧은 평균(-5분)부터 가장 긴 최대까지 그려서 차이가 보이게
+  const travelLo = Math.max(0, Math.min(...candidates.map((c) => c.avg_min)) - 5);
+  const travelHi = Math.max(travelLo + 1, ...candidates.map((c) => c.max_min));
   const fairest = candidates.length ? candidates.reduce((a, b) => (b.max_min < a.max_min ? b : a)).place_id : null;
   const spinKey = party ? `${id}:${party.round}:${party.final_place_id}` : '';
   // 투표로 확정됐는데 득표수를 아직 못 불러왔거나, 동점 룰렛이 아직 도는 중이면 결과를 가린다
@@ -340,17 +341,17 @@ export default function PartyScreen() {
                     {isHost && !hideResult && <Button title="마음에 안 들면 다시 돌리기" variant="secondary" onPress={respin} />}
                   </>
                 )}
-                {/* 확정 결과: 빨간 블록 (룰렛이 멈추기 전엔 날짜만) */}
-                <View style={[styles.finalBlock, hideResult && styles.finalPending]}>
-                  {when && <ThemedText type="subtitle" style={!hideResult && styles.onRed}>{when}</ThemedText>}
+                {/* 확정 결과: 흰 블록에 장소 이름만 빨강 (룰렛이 멈추기 전엔 날짜만) */}
+                <View style={styles.finalBlock}>
+                  {when && <ThemedText type="subtitle">{when}</ThemedText>}
                   {!hideResult && party.final_place && (
                     <>
-                      <ThemedText style={[styles.finalName, styles.onRed]}>{party.final_place.name}</ThemedText>
+                      <ThemedText style={styles.finalName}>{party.final_place.name}</ThemedText>
                       <View style={styles.metaRow}>
-                        <ThemedText type="small" style={styles.onRedSoft}>{party.final_place.category}</ThemedText>
-                        {party.final_place.stations && <Station name={party.final_place.stations.name} onDark />}
+                        <ThemedText type="small" themeColor="textSecondary">{party.final_place.category}</ThemedText>
+                        {party.final_place.stations && <Station name={party.final_place.stations.name} />}
                         {placeReviews && placeReviews.n > 0 && (
-                          <ThemedText type="small" style={styles.onRedSoft}>★ {placeReviews.avg.toFixed(1)} · 후기 {placeReviews.n}개</ThemedText>
+                          <ThemedText type="small" themeColor="textSecondary">★ {placeReviews.avg.toFixed(1)} · 후기 {placeReviews.n}개</ThemedText>
                         )}
                       </View>
                     </>
@@ -425,11 +426,11 @@ export default function PartyScreen() {
                             {c.places?.stations && <Station name={c.places.stations.name} />}
                           </View>
                           {party.fixed_mode === 'none' && (
-                            <TravelBar max={c.max_min} avg={c.avg_min} scale={travelScale} fairest={voting && c.place_id === fairest} />
+                            <TravelBar max={c.max_min} avg={c.avg_min} lo={travelLo} hi={travelHi} fairest={voting && c.place_id === fairest} />
                           )}
                         </View>
                         {counts ? (
-                          <ThemedText style={[styles.votes, won && { color: Palette.red }]}>{counts.get(c.place_id) ?? 0}<ThemedText type="small" themeColor="muted">표</ThemedText></ThemedText>
+                          <ThemedText style={styles.votes}>{counts.get(c.place_id) ?? 0}<ThemedText type="small" themeColor="muted">표</ThemedText></ThemedText>
                         ) : voting ? (
                           <Pressable
                             accessibilityRole="checkbox"
@@ -534,12 +535,13 @@ export default function PartyScreen() {
 }
 
 // 모먼트: 후보마다 이동시간을 노선 막대로. 빙하색 막대 = 가장 오래 걸리는 사람, 눈금 = 평균
-function TravelBar({ max, avg, scale, fairest }: { max: number; avg: number; scale: number; fairest: boolean }) {
+function TravelBar({ max, avg, lo, hi, fairest }: { max: number; avg: number; lo: number; hi: number; fairest: boolean }) {
+  const pct = (m: number) => `${Math.max(4, ((m - lo) / (hi - lo)) * 100)}%` as const;
   return (
     <View style={styles.travel} accessibilityLabel={`이동시간 최대 ${Math.round(max)}분, 평균 ${Math.round(avg)}분${fairest ? ', 가장 공평' : ''}`}>
       <View style={styles.track}>
-        <View style={[styles.fill, { width: `${(max / scale) * 100}%` }, fairest && { backgroundColor: Palette.red }]} />
-        <View style={[styles.tick, { left: `${(avg / scale) * 100}%` }]} />
+        <View style={[styles.fill, { width: pct(max) }, fairest && { backgroundColor: Palette.red }]} />
+        <View style={[styles.tick, { left: pct(avg) }]} />
       </View>
       <ThemedText type="small" themeColor="textSecondary" style={styles.travelText}>
         최대 <ThemedText type="small" style={[styles.num, fairest && { color: Palette.red }]}>{Math.round(max)}</ThemedText>분 · 평균 {Math.round(avg)}분
@@ -577,11 +579,8 @@ const styles = StyleSheet.create({
   tick: { position: 'absolute', top: -5, width: 3, height: 16, marginLeft: -1.5, borderRadius: 1, backgroundColor: Palette.ink },
   travelText: { fontVariant: ['tabular-nums'] },
   num: { color: Palette.ink, fontWeight: '800' },
-  finalBlock: { ...Neo.box, ...Neo.shadowSm, backgroundColor: Palette.red, padding: Spacing.three, gap: Spacing.one },
-  finalPending: { backgroundColor: Palette.white },
-  finalName: { fontSize: 22, lineHeight: 30, fontWeight: '800' },
-  onRed: { color: Palette.white },
-  onRedSoft: { color: 'rgba(255,255,255,0.9)' },
+  finalBlock: { ...Neo.box, ...Neo.shadowSm, backgroundColor: Palette.white, padding: Spacing.three, gap: Spacing.one },
+  finalName: { fontSize: 22, lineHeight: 30, fontWeight: '800', color: Palette.red },
   voteBtn: {
     flexDirection: 'row', alignItems: 'center', gap: 4, minHeight: 36, paddingHorizontal: Spacing.twoHalf,
     ...Neo.box, ...Neo.shadowSm, borderRadius: Radius.chip, backgroundColor: Palette.white,
