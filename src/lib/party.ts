@@ -92,3 +92,37 @@ export const mapPageUrl = (lat?: number | null, lng?: number | null) => {
   }
   return `https://ggulbe.github.io/muggle/map/?${q}`;
 };
+
+// 서버·기기 오류(대부분 영어)를 사용자 문구로. 모르는 오류는 원문을 로그에만 남긴다
+const ERRORS: [string, string][] = [
+  ['party not found', '코드에 맞는 파티가 없어요. 코드를 다시 확인해 주세요'],
+  ['party is full', '이 파티는 이미 8명이 다 모였어요'],
+  ['party already started', '이미 투표가 시작된 파티예요'],
+  ['party is closed', '이미 약속이 정해진 파티예요'],
+  ['pin and at least one', '출발지와 가능한 날짜를 하나 이상 정해야 완료할 수 있어요'],
+  ['vote first', '먼저 한 곳에 투표해 주세요'],
+  ['host cannot leave', '방장은 나갈 수 없어요. 대신 파티를 삭제할 수 있어요'],
+  ['host only', '방장만 할 수 있어요'],
+  ['not a member', '이 파티의 멤버가 아니에요'],
+  ['no tie', '다시 돌릴 동점 후보가 없어요'],
+  ['nothing to vote on', '투표할 후보가 없어요'],
+  ['only after', '지금 단계에서는 할 수 없어요'],
+  ['voting not finished', '아직 투표가 끝나지 않았어요'],
+  ['login required', '다시 로그인해 주세요'],
+  ['JWT', '다시 로그인해 주세요'],
+  ['invalid token', '로그인을 다시 시도해 주세요'],
+  ['duplicate key', '이미 저장돼 있어요'],
+  ['row-level security', '이 작업을 할 권한이 없어요'],
+  ['permission denied', '이 작업을 할 권한이 없어요'],
+  ['check constraint', '입력한 내용을 다시 확인해 주세요'],
+  ['Network request failed', '인터넷 연결을 확인해 주세요'],
+  ['Failed to fetch', '인터넷 연결을 확인해 주세요'],
+  ['timeout', '연결이 느려요. 잠시 후 다시 해 주세요'],
+];
+export function friendlyError(e: unknown): string {
+  const raw = e && typeof e === 'object' && 'message' in e ? String(e.message) : String(e);
+  const hit = ERRORS.find(([k]) => raw.toLowerCase().includes(k.toLowerCase()));
+  if (hit) return hit[1];
+  console.warn('[error]', raw);
+  return '문제가 생겼어요. 잠시 후 다시 해 주세요';
+}

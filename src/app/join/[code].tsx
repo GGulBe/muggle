@@ -7,6 +7,7 @@ import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { Spacing } from '@/constants/theme';
 import { supabase } from '@/lib/supabase';
+import { friendlyError } from '@/lib/party';
 
 // 초대 링크(muggle://join/CODE)로 열렸을 때: 참여 후 파티 화면으로
 export default function JoinScreen() {
@@ -15,7 +16,7 @@ export default function JoinScreen() {
 
   useEffect(() => {
     supabase.rpc('join_party', { p_code: code }).then(({ data, error: e }) => {
-      if (e) setError(e.message.includes('not found') ? '코드에 맞는 파티가 없어요' : e.message);
+      if (e) setError(friendlyError(e));
       else router.replace({ pathname: '/party/[id]', params: { id: data, welcome: 'joined' } });
     });
   }, [code]);

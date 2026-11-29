@@ -11,6 +11,7 @@ import { ThemedView } from '@/components/themed-view';
 import { Neo, Palette, Radius, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { supabase } from '@/lib/supabase';
+import { friendlyError } from '@/lib/party';
 
 type Review = {
   user_id: string;
@@ -92,7 +93,7 @@ export default function ReviewScreen() {
     });
     setSaving(false);
     const error = del.error ?? ins.error;
-    if (error) return Alert.alert('저장하지 못했어요', error.message);
+    if (error) return Alert.alert('저장하지 못했어요', friendlyError(error));
     router.back();
   };
 
@@ -107,10 +108,10 @@ export default function ReviewScreen() {
 
   return (
     <ThemedView style={styles.container}>
-      <Stack.Screen options={{ title: name ? `후기 · ${name}` : '후기' }} />
+      <Stack.Screen options={{ title: name ? `${name} 후기` : '후기' }} />
       <ScrollView ref={scroll} contentContainerStyle={[styles.content, typing && styles.typing]} keyboardShouldPersistTaps="handled">
         <ThemedText type="small" themeColor="textSecondary">
-          {reviews.length ? `평균 ${avg.toFixed(1)}점 · 후기 ${reviews.length}개` : '첫 후기를 남겨 주세요'} · 앱 사용자만 볼 수 있어요
+          {reviews.length ? `평균 ${avg.toFixed(1)}점, 후기 ${reviews.length}개` : '첫 후기를 남겨 주세요'}. 앱 사용자만 볼 수 있어요
         </ThemedText>
 
         <ThemedText type="smallBold">별점</ThemedText>
@@ -144,7 +145,7 @@ export default function ReviewScreen() {
             onSubmitEditing={addMenu}
             onFocus={() => focusInput('menu')}
             onBlur={() => setTyping(false)}
-            placeholder="다른 메뉴 추가 (예: 삼겹살)"
+            placeholder="다른 메뉴 직접 추가"
             placeholderTextColor={theme.textSecondary}
             returnKeyType="done"
             accessibilityLabel="먹은 메뉴 추가"
@@ -153,14 +154,14 @@ export default function ReviewScreen() {
           <Button title="추가" variant="secondary" onPress={addMenu} disabled={!newMenu.trim()} />
         </View>
 
-        <ThemedText type="smallBold">한 줄 후기 (선택)</ThemedText>
+        <ThemedText type="smallBold">한 줄 후기</ThemedText>
         <TextInput
           value={body}
           onChangeText={setBody}
           onFocus={() => focusInput('body')}
           onLayout={(e) => (ys.current.body = e.nativeEvent.layout.y)}
           onBlur={() => setTyping(false)}
-          placeholder="맛, 분위기, 다음에 또 올지…"
+          placeholder="안 써도 돼요. 맛, 분위기, 다음에 또 올지"
           placeholderTextColor={theme.textSecondary}
           multiline
           maxLength={200}

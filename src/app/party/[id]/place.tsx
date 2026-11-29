@@ -10,6 +10,7 @@ import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { Neo, Palette, Radius, Spacing } from '@/constants/theme';
 import { supabase } from '@/lib/supabase';
+import { friendlyError } from '@/lib/party';
 
 type Place = {
   name: string;
@@ -61,7 +62,7 @@ export default function PlaceScreen() {
       ? await supabase.from('votes').delete().match({ party_id: id, round: Number(round), place_id: Number(place) }) // RLS: 내 표만 지워진다
       : await supabase.from('votes').insert({ party_id: id, round: Number(round), place_id: Number(place) });
     setBusy(false);
-    if (error) return Alert.alert('투표하지 못했어요', error.message);
+    if (error) return Alert.alert('투표하지 못했어요', friendlyError(error));
     setVoted(!voted);
   };
 
@@ -75,17 +76,14 @@ export default function PlaceScreen() {
             <ThemedText themeColor="textSecondary">{info.category}</ThemedText>
             {station ? <Station name={station} size="default" /> : null}
           </View>
-          {max && avg && <ThemedText type="small">멤버 이동시간 최대 {max}분 · 평균 {avg}분</ThemedText>}
+          {max && avg && <ThemedText type="small">멤버 이동시간 최대 {max}분, 평균 {avg}분</ThemedText>}
           <ThemedText type="small">
             {reviews.length ? (
               <>
-                <ThemedText type="small" style={styles.gold}>★</ThemedText> {avgRating.toFixed(1)} · muggle 후기 {reviews.length}개
+                <ThemedText type="small" style={styles.gold}>★</ThemedText> {avgRating.toFixed(1)}, muggle 후기 {reviews.length}개
               </>
             ) : 'muggle 후기가 아직 없어요'}
           </ThemedText>
-          {info.is_dummy && (
-            <ThemedText type="small" themeColor="textSecondary">시연용 가게예요. 카카오맵에서는 {stationQ} 주변 {info.category} 가게를 보여줘요.</ThemedText>
-          )}
         </Animated.View>
 
         <Animated.View entering={FadeInDown.delay(80).duration(300)} style={styles.row}>
@@ -94,7 +92,7 @@ export default function PlaceScreen() {
           <Button title="길찾기" variant="secondary" style={styles.flex}
             onPress={() => Linking.openURL(`https://map.kakao.com/link/to/${encodeURIComponent(info.name)},${info.lat},${info.lng}`)} />
         </Animated.View>
-        <ThemedText type="small" themeColor="textSecondary">사진·메뉴판·영업시간은 카카오맵에서 볼 수 있어요</ThemedText>
+        <ThemedText type="small" themeColor="textSecondary">사진, 메뉴판, 영업시간은 카카오맵에서 볼 수 있어요</ThemedText>
 
         {menus.length > 0 && (
           <Animated.View entering={FadeInDown.delay(160).duration(300)} style={styles.section}>

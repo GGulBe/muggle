@@ -9,6 +9,7 @@ import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { Palette, Spacing } from '@/constants/theme';
 import { isConfigured, setSessionFromUrl, supabase } from '@/lib/supabase';
+import { friendlyError } from '@/lib/party';
 
 WebBrowser.maybeCompleteAuthSession(); // 웹에서만 필요
 // Expo Go: exp://<IP>:<port>/--/auth-callback, 빌드: muggle://auth-callback
@@ -50,7 +51,7 @@ export function LoginScreen() {
     try {
       await signInWithKakao();
     } catch (e) {
-      setMessage(e instanceof Error ? e.message : String(e));
+      setMessage(friendlyError(e));
     } finally {
       setBusy(false);
     }

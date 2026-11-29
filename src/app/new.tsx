@@ -9,6 +9,7 @@ import { ThemedView } from '@/components/themed-view';
 import { Neo, Palette, Radius, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { supabase } from '@/lib/supabase';
+import { friendlyError } from '@/lib/party';
 
 type Mode = 'none' | 'region' | 'place';
 type Station = { id: string; name: string };
@@ -33,7 +34,7 @@ const MODES: { mode: Mode; title: string; body: string }[] = [
   {
     mode: 'place',
     title: '장소까지 정했어요',
-    body: '날짜·시간만 맞춰요 (투표 없음)',
+    body: '투표 없이 날짜와 시간만 맞춰요',
   },
 ];
 const RADII = [0.5, 1, 1.5, 2, 3, 5, 7, 10]; // km, DB 제약 0.3~10
@@ -96,7 +97,7 @@ export default function NewPartyScreen() {
       p_fixed_radius_km: radius,
     });
     setBusy(false);
-    if (error) return Alert.alert('파티를 만들지 못했어요', error.message);
+    if (error) return Alert.alert('파티를 만들지 못했어요', friendlyError(error));
     router.replace({
       pathname: '/party/[id]',
       params: { id: data.id, welcome: 'created' },
@@ -111,7 +112,7 @@ export default function NewPartyScreen() {
   ];
 
   const picked =
-    mode === 'region' ? station?.name : mode === 'place' && place ? `${place.name} · ${place.stations?.name ?? ''}` : null;
+    mode === 'region' ? station?.name : mode === 'place' && place ? `${place.name}, ${place.stations?.name ?? ''}` : null;
 
   return (
     <ThemedView style={styles.container}>
@@ -151,7 +152,7 @@ export default function NewPartyScreen() {
               <TextInput
                 value={query}
                 onChangeText={(t) => search(t)}
-                placeholder={mode === 'region' ? '동네·역 이름 검색 (예: 성수)' : '식당 이름·종류·동네 검색'}
+                placeholder={mode === 'region' ? '동네나 역 이름 검색' : '식당 이름, 종류, 동네 검색'}
                 placeholderTextColor={theme.textSecondary}
                 autoCorrect={false}
                 // 키보드에 결과가 가리지 않게: 아래 여백을 두고 검색창을 맨 위로 올린다
@@ -190,7 +191,7 @@ export default function NewPartyScreen() {
                       style={styles.row}>
                       <ThemedText>{p.name}</ThemedText>
                       <ThemedText type="small" themeColor="textSecondary">
-                        {p.category} · {p.stations?.name}
+                        {p.category}, {p.stations?.name}
                       </ThemedText>
                     </Pressable>
                   </Animated.View>
@@ -205,7 +206,7 @@ export default function NewPartyScreen() {
 
         {mode === 'region' && (
           <>
-            <ThemedText type="smallBold">범위 · 반경 {radius}km</ThemedText>
+            <ThemedText type="smallBold">반경 {radius}km</ThemedText>
             <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chips}>
               {RADII.map((r) => (
                 <Pressable

@@ -9,7 +9,7 @@ import { Button } from '@/components/button';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { Spacing } from '@/constants/theme';
-import { mapPageUrl, type Member } from '@/lib/party';
+import { friendlyError, mapPageUrl, type Member } from '@/lib/party';
 import { supabase } from '@/lib/supabase';
 
 type Pin = { lat: number; lng: number; address: string };
@@ -45,7 +45,7 @@ export default function PinScreen() {
     if (msg.type === 'pin') setPin({ lat: msg.lat, lng: msg.lng, address: msg.address });
     // 다른 멤버 이름은 지도 페이지에서 이스케이프해 표시한다
     if (msg.type === 'ready') web.current?.injectJavaScript(`window.setOthers(${JSON.stringify(others)}); true;`);
-    if (msg.type === 'error') Alert.alert('지도 오류', msg.message);
+    if (msg.type === 'error') Alert.alert('지도를 불러오지 못했어요', friendlyError(msg.message));
   };
 
   const useMyLocation = async () => {
@@ -55,8 +55,8 @@ export default function PinScreen() {
       if (!granted) return Alert.alert('위치 권한이 필요해요', '설정에서 위치 권한을 허용하거나 지도에서 직접 골라 주세요.');
       const { coords } = await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced });
       web.current?.injectJavaScript(`window.setCenter(${coords.latitude}, ${coords.longitude}); true;`);
-    } catch (e) {
-      Alert.alert('현재 위치를 찾지 못했어요', e instanceof Error ? e.message : String(e));
+    } catch {
+      Alert.alert('현재 위치를 찾지 못했어요', '지도에서 직접 골라 주세요');
     } finally {
       setLocating(false);
     }
@@ -72,7 +72,7 @@ export default function PinScreen() {
       .eq('party_id', id)
       .eq('user_id', u.user!.id);
     setSaving(false);
-    if (error) return Alert.alert('저장하지 못했어요', error.message);
+    if (error) return Alert.alert('저장하지 못했어요', friendlyError(error));
     // 고른 주소를 파티 화면으로 돌려준다 (스택에 있는 파티 화면으로 돌아가며 파라미터 갱신)
     router.dismissTo({ pathname: '/party/[id]', params: { id, address: pin.address } });
   };
@@ -86,7 +86,7 @@ export default function PinScreen() {
   }
   return (
     <ThemedView style={styles.container}>
-      {code && <Stack.Screen options={{ title: `출발지 설정 · ${code}` }} />}
+      {code && <Stack.Screen options={{ title: `출발지 설정 ${code}` }} />}
       <WebView<object>
         ref={web}
         source={{ uri: mapPageUrl(lat ? Number(lat) : null, lng ? Number(lng) : null) }}

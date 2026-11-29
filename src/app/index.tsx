@@ -9,7 +9,7 @@ import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { Neo, Palette, Radius, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
-import { formatDay, SLOT_LABEL, STATUS_LABEL, type Party, type Slot } from '@/lib/party';
+import { formatDay, friendlyError, SLOT_LABEL, STATUS_LABEL, type Party, type Slot } from '@/lib/party';
 import { supabase } from '@/lib/supabase';
 
 type Row = Party & { final_date: string | null; final_slot: Slot | null; final_place: { name: string } | null };
@@ -42,7 +42,7 @@ export default function HomeScreen() {
     setBusy('join');
     const { data, error } = await supabase.rpc('join_party', { p_code: code });
     setBusy(null);
-    if (error) return Alert.alert('참여하지 못했어요', joinError(error.message));
+    if (error) return Alert.alert('참여하지 못했어요', friendlyError(error));
     setCode('');
     router.push({ pathname: '/party/[id]', params: { id: data, welcome: 'joined' } });
   };
@@ -55,10 +55,7 @@ export default function HomeScreen() {
         keyExtractor={(p) => p.id}
         ListHeaderComponent={
           <View style={styles.header}>
-            <View style={styles.titleBlock}>
-              <ThemedText type="subtitle">약속 정하기</ThemedText>
-              <ThemedText themeColor="textSecondary">출발지만 넣으면 모두에게 공평한 곳을 찾아요</ThemedText>
-            </View>
+            <ThemedText type="subtitle" style={styles.titleBlock}>약속 정하기</ThemedText>
             <Button title="새 파티 만들기" onPress={() => router.push('/new')} />
             <View style={styles.joinRow}>
               <TextInput
@@ -97,7 +94,7 @@ export default function HomeScreen() {
                 <ThemedText style={styles.code}>{item.code}</ThemedText>
                 {item.status === 'closed' && item.final_date && item.final_slot ? (
                   <ThemedText type="small" themeColor="textSecondary" numberOfLines={1}>
-                    {formatDay(item.final_date)} {SLOT_LABEL[item.final_slot]}{item.final_place ? ` · ${item.final_place.name}` : ''}
+                    {formatDay(item.final_date)} {SLOT_LABEL[item.final_slot]}{item.final_place ? `, ${item.final_place.name}` : ''}
                   </ThemedText>
                 ) : null}
               </View>
@@ -121,14 +118,6 @@ export default function HomeScreen() {
       />
     </ThemedView>
   );
-}
-
-// 서버 오류 메시지(영문)를 사용자 문구로
-function joinError(message: string) {
-  if (message.includes('not found')) return '코드에 맞는 파티가 없어요. 코드를 다시 확인해 주세요.';
-  if (message.includes('full')) return '파티 인원이 가득 찼어요 (최대 8명).';
-  if (message.includes('started')) return '이미 투표가 시작된 파티예요.';
-  return message;
 }
 
 const styles = StyleSheet.create({

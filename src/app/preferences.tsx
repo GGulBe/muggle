@@ -9,6 +9,7 @@ import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { Neo, Palette, Radius, Spacing } from '@/constants/theme';
 import { supabase } from '@/lib/supabase';
+import { friendlyError } from '@/lib/party';
 
 type Kind = 'like' | 'dislike';
 type TargetType = 'category' | 'region';
@@ -55,7 +56,7 @@ export default function PreferencesScreen() {
     const ins = rows.length ? await supabase.from('preferences').insert(rows) : { error: null };
     setSaving(false);
     const error = del.error ?? ins.error;
-    if (error) return Alert.alert('저장하지 못했어요', error.message);
+    if (error) return Alert.alert('저장하지 못했어요', friendlyError(error));
     router.back();
   };
 

@@ -13,6 +13,7 @@ import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { Neo, Palette, Radius, Spacing } from '@/constants/theme';
 import {
+  friendlyError,
   formatDay, inviteUrl, MAX_MEMBERS, PARTY_DETAIL_SELECT, SLOT_LABEL, SLOT_TIME, STATUS_LABEL,
   type Candidate, type Member, type PartyDetail, type Reaction,
 } from '@/lib/party';
@@ -139,10 +140,7 @@ export default function PartyScreen() {
     const { data, error } = await supabase.rpc('set_done', { p: id, p_done: !mine?.input_done });
     setBusy(null);
     if (error) {
-      const msg = error.message.includes('required')
-        ? '출발지와 가능 날짜를 하나 이상 정해야 완료할 수 있어요'
-        : error.message;
-      return Alert.alert('완료하지 못했어요', msg);
+      return Alert.alert('완료하지 못했어요', friendlyError(error));
     }
     // 마지막으로 완료한 사람이 추천을 실행한다 (실패하면 누구나 '추천 받기'로 다시 실행)
     if (data === 'ready') return recommend();
@@ -165,14 +163,14 @@ export default function PartyScreen() {
       : await supabase.from('votes').insert({ party_id: id, round: party.round, place_id: placeId });
     if (error) {
       setMyVotes(flip);
-      Alert.alert('투표하지 못했어요', error.message);
+      Alert.alert('투표하지 못했어요', friendlyError(error));
     }
   };
 
   // 동점 룰렛 다시 돌리기 (방장)
   const respin = async () => {
     const { error } = await supabase.rpc('respin', { p: id });
-    if (error) Alert.alert('다시 돌리지 못했어요', error.message);
+    if (error) Alert.alert('다시 돌리지 못했어요', friendlyError(error));
     load();
   };
 
@@ -180,7 +178,7 @@ export default function PartyScreen() {
     setBusy('vote');
     const { error } = await supabase.rpc('set_done', { p: id, p_done: !mine?.vote_done });
     setBusy(null);
-    if (error) return Alert.alert('완료하지 못했어요', error.message.includes('vote first') ? '먼저 한 곳에 투표해 주세요.' : error.message);
+    if (error) return Alert.alert('완료하지 못했어요', friendlyError(error));
     load();
   };
 
@@ -200,14 +198,14 @@ export default function PartyScreen() {
   const restart = (to: 'voting' | 'gathering') => {
     const [title, body] = to === 'voting'
       ? ['다시 투표할까요?', '같은 후보로 모두 다시 투표해요.']
-      : ['처음부터 다시 정할까요?', '출발지·날짜를 다시 입력하고 새로 추천받아요.'];
+      : ['처음부터 다시 정할까요?', '출발지와 날짜를 다시 입력하고 새로 추천받아요.'];
     Alert.alert(title, body, [
       { text: '취소', style: 'cancel' },
       {
         text: '다시 하기',
         onPress: async () => {
           const { error } = await supabase.rpc('restart_party', { p: id, p_to: to });
-          if (error) return Alert.alert('바꾸지 못했어요', error.message);
+          if (error) return Alert.alert('바꾸지 못했어요', friendlyError(error));
           load();
         },
       },
@@ -222,14 +220,14 @@ export default function PartyScreen() {
     const startDate = new Date(y, m - 1, d, h, min);
     try {
       await Calendar.createEventInCalendarAsync({
-        title: `muggle 약속${party.final_place ? ` · ${party.final_place.name}` : ''}`,
+        title: party.final_place ? `${party.final_place.name} 약속` : 'muggle 약속',
         startDate,
         endDate: new Date(startDate.getTime() + len * 60_000),
         location: party.final_place?.name,
         notes: `파티 ${party.code}`,
       });
     } catch (e) {
-      Alert.alert('캘린더를 열지 못했어요', e instanceof Error ? e.message : String(e));
+      Alert.alert('캘린더를 열지 못했어요', friendlyError(e));
     }
   };
 
@@ -250,7 +248,7 @@ export default function PartyScreen() {
     setMembers((list) => list.map((m) => (m.user_id === me ? { ...m, has_car: value } : m)));
     const { error } = await supabase.from('party_members').update({ has_car: value }).eq('party_id', id).eq('user_id', me!);
     if (error) {
-      Alert.alert('저장하지 못했어요', error.message);
+      Alert.alert('저장하지 못했어요', friendlyError(error));
       load();
     }
   };
@@ -258,7 +256,7 @@ export default function PartyScreen() {
   const removeOrLeave = () => {
     const [title, body, rpc] = isHost
       ? ['파티를 삭제할까요?', '모든 멤버의 입력과 투표가 함께 지워지고 되돌릴 수 없어요', 'delete_party']
-      : ['파티에서 나갈까요?', '내 출발지·가능 날짜가 이 파티에서 지워져요.', 'leave_party'];
+      : ['파티에서 나갈까요?', '내 출발지와 가능한 날짜가 이 파티에서 지워져요.', 'leave_party'];
     Alert.alert(title, body, [
       { text: '취소', style: 'cancel' },
       {
@@ -267,7 +265,7 @@ export default function PartyScreen() {
         onPress: async () => {
           const { error } = await supabase.rpc(rpc, { p: id });
           if (error) {
-            const msg = error.message.includes('started') ? '투표가 시작된 뒤에는 나갈 수 없어요' : error.message;
+            const msg = error.message.includes('started') ? '투표가 시작된 뒤에는 나갈 수 없어요' : friendlyError(error);
             return Alert.alert(isHost ? '삭제하지 못했어요' : '나가지 못했어요', msg);
           }
           router.dismissTo('/');
@@ -310,10 +308,11 @@ export default function PartyScreen() {
         ListHeaderComponent={
           <View style={styles.header}>
             <View style={styles.card}>
-              <ThemedText type="small" themeColor="textSecondary">
-                초대 코드 · {STATUS_LABEL[party.status]}{fixedLabel ? ` · ${fixedLabel}` : ''}
-              </ThemedText>
+              <ThemedText type="small" themeColor="textSecondary">초대 코드</ThemedText>
               <ThemedText type="title" style={styles.code} selectable>{party.code}</ThemedText>
+              <ThemedText type="small" themeColor="textSecondary">
+                {STATUS_LABEL[party.status]}{fixedLabel ? `, ${fixedLabel}` : ''}
+              </ThemedText>
               {gathering && <Button title="초대하기" variant="secondary" onPress={share} />}
             </View>
 
@@ -351,7 +350,7 @@ export default function PartyScreen() {
                         <ThemedText type="small" themeColor="textSecondary">{party.final_place.category}</ThemedText>
                         {party.final_place.stations && <Station name={party.final_place.stations.name} />}
                         {placeReviews && placeReviews.n > 0 && (
-                          <ThemedText type="small" themeColor="textSecondary">★ {placeReviews.avg.toFixed(1)} · 후기 {placeReviews.n}개</ThemedText>
+                          <ThemedText type="small" themeColor="textSecondary">★ {placeReviews.avg.toFixed(1)}, 후기 {placeReviews.n}개</ThemedText>
                         )}
                       </View>
                     </>
@@ -363,7 +362,7 @@ export default function PartyScreen() {
                 </View>
                 {party.final_place_id && (
                   <Button
-                    title={placeReviews?.mine ? '내 후기 수정' : '다녀왔어요 · 후기 남기기'}
+                    title={placeReviews?.mine ? '내 후기 수정' : '후기 남기기'}
                     variant={placeReviews?.mine ? 'secondary' : 'primary'}
                     onPress={() => router.push({
                       pathname: '/party/[id]/review',
@@ -389,7 +388,7 @@ export default function PartyScreen() {
             {/* 투표 (후보) */}
             {!gathering && candidates.length > 0 && (
               <Animated.View entering={FadeInDown.duration(300)} layout={LinearTransition} style={styles.card}>
-                <ThemedText type="smallBold">{voting ? '어디로 갈까요? (익명 투표)' : '투표 결과'}</ThemedText>
+                <ThemedText type="smallBold">{voting ? '어디로 갈까요?' : '투표 결과'}</ThemedText>
                 {voting && when && <ThemedText type="subtitle">{when}</ThemedText>}
                 {voting && (
                   <ThemedText type="small" themeColor="textSecondary">
@@ -472,7 +471,7 @@ export default function PartyScreen() {
                   router.push({ pathname: '/party/[id]/pin', params: { id, code: party.code, lat: mine.lat ?? '', lng: mine.lng ?? '' } }))}
                 {step('가능한 날짜', myDates ? `${myDates}개` : '고르기', myDates > 0, () =>
                   router.push({ pathname: '/party/[id]/dates', params: { id, code: party.code } }))}
-                {step('내 취향 (비공개)', myPrefs ? `${myPrefs}개` : '선택', myPrefs > 0, () => router.push('/preferences'))}
+                {step('내 취향', myPrefs ? `${myPrefs}개` : '선택', myPrefs > 0, () => router.push('/preferences'))}
                 <View style={styles.switchRow}>
                   <ThemedText>자차로 이동해요</ThemedText>
                   <Switch value={mine.has_car} onValueChange={setCar} disabled={!editable} accessibilityLabel="자차 이용" trackColor={{ true: Palette.ink, false: Palette.line }} thumbColor={Palette.white} />
@@ -491,8 +490,8 @@ export default function PartyScreen() {
 
             <ThemedText type="smallBold">
               멤버 {members.length}/{MAX_MEMBERS}
-              {gathering ? ` · 입력 완료 ${members.filter((m) => m.input_done).length}명` : ''}
-              {voting ? ` · 투표 완료 ${members.filter((m) => m.vote_done).length}명` : ''}
+              {gathering ? `, ${members.filter((m) => m.input_done).length}명 입력 완료` : ''}
+              {voting ? `, ${members.filter((m) => m.vote_done).length}명 투표 완료` : ''}
             </ThemedText>
           </View>
         }
@@ -504,13 +503,13 @@ export default function PartyScreen() {
             <View style={styles.flex}>
               <ThemedText>
                 {item.profiles?.nickname || '이름 없음'}
-                {item.user_id === me ? ' (나)' : ''}
-                {item.user_id === party.host_id ? ' · 방장' : ''}
+                {item.user_id === me && <ThemedText type="small" themeColor="muted">  나</ThemedText>}
+                {item.user_id === party.host_id && <ThemedText type="small" themeColor="muted">  방장</ThemedText>}
               </ThemedText>
               <ThemedText type="small" themeColor="textSecondary">
                 {[item.lat != null ? '출발지 설정' : '출발지 미정', item.has_car ? '자차' : null, gathering ? (item.input_done ? '입력 완료' : '입력 중') : voting ? (item.vote_done ? '투표 완료' : '투표 중') : null]
                   .filter(Boolean)
-                  .join(' · ')}
+                  .join(', ')}
               </ThemedText>
             </View>
           </View>
@@ -544,7 +543,7 @@ function TravelBar({ max, avg, lo, hi, fairest }: { max: number; avg: number; lo
         <View style={[styles.tick, { left: pct(avg) }]} />
       </View>
       <ThemedText type="small" themeColor="textSecondary" style={styles.travelText}>
-        최대 <ThemedText type="small" style={[styles.num, fairest && { color: Palette.red }]}>{Math.round(max)}</ThemedText>분 · 평균 {Math.round(avg)}분
+        최대 <ThemedText type="small" style={[styles.num, fairest && { color: Palette.red }]}>{Math.round(max)}</ThemedText>분, 평균 {Math.round(avg)}분
         {fairest ? <ThemedText type="small" style={{ color: Palette.red }}>  가장 공평</ThemedText> : null}
       </ThemedText>
     </View>

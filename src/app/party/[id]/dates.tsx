@@ -8,7 +8,7 @@ import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { Neo, Palette, Radius, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
-import { formatDay, localDate, SLOT_LABEL, SLOTS, type Slot } from '@/lib/party';
+import { formatDay, friendlyError, localDate, SLOT_LABEL, SLOTS, type Slot } from '@/lib/party';
 import { supabase } from '@/lib/supabase';
 
 const MONTHS = 3; // 이번 달부터 3개월
@@ -73,7 +73,7 @@ export default function DatesScreen() {
     const ins = rows.length ? await supabase.from('availabilities').insert(rows) : { error: null };
     setSaving(false);
     const error = del.error ?? ins.error;
-    if (error) return Alert.alert('저장하지 못했어요', error.message);
+    if (error) return Alert.alert('저장하지 못했어요', friendlyError(error));
     router.back();
   };
 
@@ -86,7 +86,7 @@ export default function DatesScreen() {
 
   return (
     <ThemedView style={styles.container}>
-      {code && <Stack.Screen options={{ title: `가능한 날짜 · ${code}` }} />}
+      {code && <Stack.Screen options={{ title: `가능한 날짜 ${code}` }} />}
       <ScrollView contentContainerStyle={styles.content}>
         <ThemedText type="small" themeColor="textSecondary">
           날짜를 누르고 아래에서 가능한 시간대를 골라 주세요. 다른 사람에게는 내 선택이 보이지 않아요.
@@ -119,7 +119,7 @@ export default function DatesScreen() {
                 disabled={past}
                 accessibilityRole="button"
                 accessibilityState={{ selected: focused, disabled: past }}
-                accessibilityLabel={`${formatDay(day)}${on.length ? `, ${on.map((s) => SLOT_LABEL[s]).join('·')} 가능` : ''}`}
+                accessibilityLabel={`${formatDay(day)}${on.length ? `, ${on.map((s) => SLOT_LABEL[s]).join(', ')} 가능` : ''}`}
                 onPress={() => setFocus(day)}
                 style={[styles.cell, styles.day, on.length > 0 && { backgroundColor: Palette.glacier }, focused && styles.focused]}>
                 <ThemedText type="small" style={[past && { opacity: 0.3 }, i % 7 === 0 && styles.sun]}>
@@ -163,7 +163,7 @@ export default function DatesScreen() {
         </View>
       </ScrollView>
       <SafeAreaView edges={['bottom']} style={styles.panel}>
-        <Button title={`저장 (${count}개 선택)`} onPress={save} busy={saving} />
+        <Button title={`${count}개 저장`} onPress={save} busy={saving} />
       </SafeAreaView>
     </ThemedView>
   );
