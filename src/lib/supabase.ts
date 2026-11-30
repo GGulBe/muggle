@@ -8,8 +8,16 @@ const key = process.env.EXPO_PUBLIC_SUPABASE_KEY; // publishable(anon) 키. 공�
 // .env.local이 아직 없으면 앱이 죽지 않고 설정 안내 화면을 띄운다
 export const isConfigured = Boolean(url && key);
 
+// 릴리스 빌드는 화면 목록을 만들려고 이 코드를 Node에서 한 번 실행한다. 거기엔 window(저장소)가 없어서 세션 저장을 끈다
+const onServer = typeof window === 'undefined';
+
 export const supabase = createClient(url ?? 'http://localhost:54321', key ?? 'missing', {
-  auth: { storage: AsyncStorage, autoRefreshToken: true, persistSession: true, detectSessionInUrl: false },
+  auth: {
+    storage: onServer ? undefined : AsyncStorage,
+    autoRefreshToken: !onServer,
+    persistSession: !onServer,
+    detectSessionInUrl: false,
+  },
 });
 
 // 로그인 후 돌아온 주소(#access_token=... 또는 ?access_token=...)로 세션을 만든다.
