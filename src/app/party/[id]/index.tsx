@@ -8,13 +8,14 @@ import Animated, { FadeInDown, LinearTransition } from 'react-native-reanimated'
 import { Button } from '@/components/button';
 import { ReactionBar } from '@/components/reaction-bar';
 import { Station } from '@/components/station';
+import { StatusPill } from '@/components/status-pill';
 import { Roulette } from '@/components/roulette';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
-import { Neo, Palette, Radius, Spacing } from '@/constants/theme';
+import { Palette, Radius, Spacing, Ui } from '@/constants/theme';
 import {
   friendlyError,
-  formatDay, inviteUrl, MAX_MEMBERS, PARTY_DETAIL_SELECT, SLOT_LABEL, SLOT_TIME, STATUS_LABEL,
+  formatDay, inviteUrl, MAX_MEMBERS, PARTY_DETAIL_SELECT, SLOT_LABEL, SLOT_TIME,
   type Candidate, type Member, type PartyDetail, type Reaction,
 } from '@/lib/party';
 import { supabase } from '@/lib/supabase';
@@ -288,13 +289,13 @@ export default function PartyScreen() {
       accessibilityRole="button"
       onPress={onPress}
       disabled={!editable}
-      style={({ pressed }) => [styles.step, !editable && styles.dim, pressed && Neo.pressedSm]}>
+      style={({ pressed }) => [styles.step, !editable && styles.dim, pressed && Ui.pressed]}>
       {ok
-        ? <CircleCheck size={20} strokeWidth={2.5} color={Palette.ink} fill={Palette.glacier} />
-        : <Circle size={20} strokeWidth={2.5} color={Palette.muted} />}
-      <ThemedText style={styles.flex}>{label}</ThemedText>
-      <ThemedText type="small" themeColor="textSecondary" numberOfLines={1} style={styles.stepValue}>{value}</ThemedText>
-      <ChevronRight size={20} strokeWidth={2.5} color={Palette.ink} />
+        ? <CircleCheck size={22} strokeWidth={2.2} color={Palette.white} fill={Palette.accent} />
+        : <Circle size={22} strokeWidth={2} color={Palette.line} />}
+      <ThemedText style={[styles.flex, styles.stepLabel]}>{label}</ThemedText>
+      <ThemedText type="small" style={[styles.stepValue, { color: ok ? Palette.secondary : Palette.accentInk }]} numberOfLines={1}>{value}</ThemedText>
+      <ChevronRight size={18} strokeWidth={2} color={Palette.muted} />
     </Pressable>
   );
 
@@ -308,16 +309,21 @@ export default function PartyScreen() {
         ListHeaderComponent={
           <View style={styles.header}>
             <View style={styles.card}>
-              <ThemedText type="small" themeColor="textSecondary">초대 코드</ThemedText>
-              <ThemedText type="title" style={styles.code} selectable>{party.code}</ThemedText>
-              <ThemedText type="small" themeColor="textSecondary">
-                {STATUS_LABEL[party.status]}{fixedLabel ? `, ${fixedLabel}` : ''}
-              </ThemedText>
-              {gathering && <Button title="초대하기" variant="secondary" onPress={share} />}
+              <View style={styles.codeRow}>
+                <View style={styles.flex}>
+                  <ThemedText type="small" themeColor="muted">초대 코드</ThemedText>
+                  <ThemedText type="title" style={styles.code} selectable>{party.code}</ThemedText>
+                </View>
+                <StatusPill status={party.status} />
+              </View>
+              <Progress steps={party.fixed_mode === 'place' ? ['입력', '확정'] : ['입력', '투표', '확정']}
+                at={gathering ? 0 : voting ? 1 : party.fixed_mode === 'place' ? 1 : 2} />
+              {fixedLabel && <ThemedText type="small" themeColor="textSecondary">{fixedLabel}</ThemedText>}
+              {gathering && <Button title="친구 초대하기" variant={members.length < 2 ? 'primary' : 'secondary'} onPress={share} />}
             </View>
 
             {welcome && gathering && (
-              <Animated.View entering={FadeInDown.duration(300)} layout={LinearTransition} style={[styles.card, styles.cardWhite]}>
+              <Animated.View entering={FadeInDown.duration(300)} layout={LinearTransition} style={[styles.card, styles.cardSoft]}>
                 <ThemedText type="smallBold">{welcome === 'created' ? '파티를 만들었어요' : '파티에 참여했어요'}</ThemedText>
                 <ThemedText type="small" themeColor="textSecondary">
                   {welcome === 'created' ? '초대하기로 친구들에게 코드를 보내 주세요' : '출발지와 가능한 날짜를 입력해 주세요'}
@@ -328,7 +334,7 @@ export default function PartyScreen() {
             {/* 확정 */}
             {party.status === 'closed' && (
               <Animated.View entering={FadeInDown.duration(300)} layout={LinearTransition} style={styles.card}>
-                <ThemedText type="smallBold">{tied.length > 1 ? `${tied.length}곳이 동점이라 룰렛으로 정했어요` : '약속이 정해졌어요'}</ThemedText>
+                <ThemedText type="smallBold" themeColor="textSecondary">{tied.length > 1 ? `${tied.length}곳이 동점이라 룰렛으로 정했어요` : '약속이 정해졌어요'}</ThemedText>
                 {tied.length > 1 && party.final_place_id && (
                   <>
                     <Roulette
@@ -340,19 +346,19 @@ export default function PartyScreen() {
                     {isHost && !hideResult && <Button title="마음에 안 들면 다시 돌리기" variant="secondary" onPress={respin} />}
                   </>
                 )}
-                {/* 확정 결과: 흰 블록에 장소 이름만 빨강 (룰렛이 멈추기 전엔 날짜만) */}
+                {/* 확정 결과: 잉크색 블록에 날짜는 흰색, 장소 이름은 코랄 (룰렛이 멈추기 전엔 날짜만) */}
                 <View style={styles.finalBlock}>
-                  {when && <ThemedText type="subtitle">{when}</ThemedText>}
+                  {when && <ThemedText type="subtitle" style={styles.finalWhen}>{when}</ThemedText>}
                   {!hideResult && party.final_place && (
                     <>
                       <ThemedText style={styles.finalName}>{party.final_place.name}</ThemedText>
-                      <View style={styles.metaRow}>
-                        <ThemedText type="small" themeColor="textSecondary">{party.final_place.category}</ThemedText>
-                        {party.final_place.stations && <Station name={party.final_place.stations.name} />}
-                        {placeReviews && placeReviews.n > 0 && (
-                          <ThemedText type="small" themeColor="textSecondary">★ {placeReviews.avg.toFixed(1)}, 후기 {placeReviews.n}개</ThemedText>
-                        )}
-                      </View>
+                      <ThemedText type="small" style={styles.finalMeta}>
+                        {[
+                          party.final_place.category,
+                          party.final_place.stations?.name,
+                          placeReviews && placeReviews.n > 0 ? `★ ${placeReviews.avg.toFixed(1)}, 후기 ${placeReviews.n}개` : null,
+                        ].filter(Boolean).join('   ')}
+                      </ThemedText>
                     </>
                   )}
                 </View>
@@ -388,7 +394,7 @@ export default function PartyScreen() {
             {/* 투표 (후보) */}
             {!gathering && candidates.length > 0 && (
               <Animated.View entering={FadeInDown.duration(300)} layout={LinearTransition} style={styles.card}>
-                <ThemedText type="smallBold">{voting ? '어디로 갈까요?' : '투표 결과'}</ThemedText>
+                <ThemedText type="smallBold" themeColor="textSecondary">{voting ? '어디로 갈까요?' : '투표 결과'}</ThemedText>
                 {voting && when && <ThemedText type="subtitle">{when}</ThemedText>}
                 {voting && (
                   <ThemedText type="small" themeColor="textSecondary">
@@ -403,7 +409,8 @@ export default function PartyScreen() {
                       key={c.place_id}
                       entering={FadeInDown.delay(i * 60).duration(300)}
                       layout={LinearTransition}
-                      style={[styles.candidate, picked && styles.candidateOn]}>
+                      // 투표 중엔 내가 고른 곳, 확정 뒤엔 확정된 곳만 코랄
+                      style={[styles.candidate, (voting ? picked : won) && styles.candidateOn]}>
                       <Pressable
                         accessibilityRole="button"
                         accessibilityHint="가게 정보 보기"
@@ -414,7 +421,7 @@ export default function PartyScreen() {
                             ...(party.fixed_mode === 'none' ? { max: Math.round(c.max_min), avg: Math.round(c.avg_min) } : {}),
                           },
                         })}
-                        style={({ pressed }) => [styles.candidateMain, pressed && { opacity: 0.7 }]}>
+                        style={({ pressed }) => [styles.candidateMain, pressed && { opacity: 0.6 }]}>
                         <View style={styles.flex}>
                           <View style={styles.nameRow}>
                             <ThemedText style={styles.candName}>{c.places?.name}</ThemedText>
@@ -429,7 +436,7 @@ export default function PartyScreen() {
                           )}
                         </View>
                         {counts ? (
-                          <ThemedText style={styles.votes}>{counts.get(c.place_id) ?? 0}<ThemedText type="small" themeColor="muted">표</ThemedText></ThemedText>
+                          <ThemedText style={[styles.votes, won && { color: Palette.accentInk }]}>{counts.get(c.place_id) ?? 0}<ThemedText type="small" themeColor="muted">표</ThemedText></ThemedText>
                         ) : voting ? (
                           <Pressable
                             accessibilityRole="checkbox"
@@ -438,7 +445,7 @@ export default function PartyScreen() {
                             disabled={!canVote}
                             hitSlop={8}
                             onPress={() => vote(c.place_id)}
-                            style={({ pressed }) => [styles.voteBtn, picked && styles.voteOn, pressed && Neo.pressedSm, !canVote && !picked && styles.dim]}>
+                            style={({ pressed }) => [styles.voteBtn, picked && styles.voteOn, pressed && Ui.pressed, !canVote && !picked && styles.dim]}>
                             {picked && <Check size={16} strokeWidth={3} color={Palette.white} />}
                             <ThemedText type="small" style={[styles.voteText, picked && { color: Palette.white }]}>{picked ? '투표함' : '투표'}</ThemedText>
                           </Pressable>
@@ -466,7 +473,7 @@ export default function PartyScreen() {
 
             {gathering && mine && (
               <Animated.View entering={FadeInDown.duration(300)} layout={LinearTransition} style={styles.card}>
-                <ThemedText type="smallBold">내 입력</ThemedText>
+                <ThemedText type="smallBold" themeColor="textSecondary">내 입력</ThemedText>
                 {step('출발지', mine.lat != null ? address || '설정됨' : '정하기', mine.lat != null, () =>
                   router.push({ pathname: '/party/[id]/pin', params: { id, code: party.code, lat: mine.lat ?? '', lng: mine.lng ?? '' } }))}
                 {step('가능한 날짜', myDates ? `${myDates}개` : '고르기', myDates > 0, () =>
@@ -474,7 +481,7 @@ export default function PartyScreen() {
                 {step('내 취향', myPrefs ? `${myPrefs}개` : '선택', myPrefs > 0, () => router.push('/preferences'))}
                 <View style={styles.switchRow}>
                   <ThemedText>자차로 이동해요</ThemedText>
-                  <Switch value={mine.has_car} onValueChange={setCar} disabled={!editable} accessibilityLabel="자차 이용" trackColor={{ true: Palette.ink, false: Palette.line }} thumbColor={Palette.white} />
+                  <Switch value={mine.has_car} onValueChange={setCar} disabled={!editable} accessibilityLabel="자차 이용" trackColor={{ true: Palette.accent, false: Palette.line }} thumbColor={Palette.white} />
                 </View>
                 <Button
                   title={mine.input_done ? '입력 완료 취소' : '입력 완료'}
@@ -488,7 +495,7 @@ export default function PartyScreen() {
               </Animated.View>
             )}
 
-            <ThemedText type="smallBold">
+            <ThemedText type="smallBold" themeColor="textSecondary" style={styles.section}>
               멤버 {members.length}/{MAX_MEMBERS}
               {gathering ? `, ${members.filter((m) => m.input_done).length}명 입력 완료` : ''}
               {voting ? `, ${members.filter((m) => m.vote_done).length}명 투표 완료` : ''}
@@ -497,9 +504,7 @@ export default function PartyScreen() {
         }
         renderItem={({ item }) => (
           <View style={styles.member}>
-            {(gathering ? item.input_done : voting ? item.vote_done : true)
-              ? <CircleCheck size={22} strokeWidth={2.5} color={Palette.ink} fill={Palette.glacier} style={styles.memberIcon} />
-              : <Circle size={22} strokeWidth={2.5} color={Palette.muted} style={styles.memberIcon} />}
+            <Avatar name={item.profiles?.nickname || '?'} done={gathering ? item.input_done : voting ? item.vote_done : true} />
             <View style={styles.flex}>
               <ThemedText>
                 {item.profiles?.nickname || '이름 없음'}
@@ -523,7 +528,7 @@ export default function PartyScreen() {
             )}
             {(isHost || gathering) && (
               <Pressable accessibilityRole="button" onPress={removeOrLeave} style={styles.danger}>
-                <ThemedText type="small" style={{ color: Palette.red }}>{isHost ? '파티 삭제' : '파티 나가기'}</ThemedText>
+                <ThemedText type="small" style={{ color: Palette.accentInk }}>{isHost ? '파티 삭제' : '파티 나가기'}</ThemedText>
               </Pressable>
             )}
           </View>
@@ -533,69 +538,113 @@ export default function PartyScreen() {
   );
 }
 
-// 모먼트: 후보마다 이동시간을 노선 막대로. 빙하색 막대 = 가장 오래 걸리는 사람, 눈금 = 평균
+// 후보마다 이동시간 막대. 회색 막대 = 가장 오래 걸리는 사람, 눈금 = 평균, 가장 공평한 곳은 코랄
 function TravelBar({ max, avg, lo, hi, fairest }: { max: number; avg: number; lo: number; hi: number; fairest: boolean }) {
   const pct = (m: number) => `${Math.max(4, ((m - lo) / (hi - lo)) * 100)}%` as const;
   return (
     <View style={styles.travel} accessibilityLabel={`이동시간 최대 ${Math.round(max)}분, 평균 ${Math.round(avg)}분${fairest ? ', 가장 공평' : ''}`}>
       <View style={styles.track}>
-        <View style={[styles.fill, { width: pct(max) }, fairest && { backgroundColor: Palette.red }]} />
+        <View style={[styles.fill, { width: pct(max) }, fairest && { backgroundColor: Palette.accent }]} />
         <View style={[styles.tick, { left: pct(avg) }]} />
       </View>
       <ThemedText type="small" themeColor="textSecondary" style={styles.travelText}>
-        최대 <ThemedText type="small" style={[styles.num, fairest && { color: Palette.red }]}>{Math.round(max)}</ThemedText>분, 평균 {Math.round(avg)}분
-        {fairest ? <ThemedText type="small" style={{ color: Palette.red }}>  가장 공평</ThemedText> : null}
+        최대 <ThemedText type="small" style={[styles.num, fairest && { color: Palette.accentInk }]}>{Math.round(max)}</ThemedText>분, 평균 {Math.round(avg)}분
+        {fairest ? <ThemedText type="small" style={styles.fairest}>  가장 공평</ThemedText> : null}
       </ThemedText>
+    </View>
+  );
+}
+
+// 단계 표시: 지난 단계와 지금 단계는 코랄, 남은 단계는 회색
+function Progress({ steps, at }: { steps: string[]; at: number }) {
+  return (
+    <View style={styles.progress} accessibilityLabel={`${steps.length}단계 중 ${at + 1}단계, ${steps[at]}`}>
+      {steps.map((label, i) => (
+        <View key={label} style={styles.flex}>
+          <View style={[styles.progressBar, i <= at && { backgroundColor: Palette.accent }]} />
+          <ThemedText type="small" style={[styles.progressText, i === at && { color: Palette.ink, fontWeight: '700' }]}>{label}</ThemedText>
+        </View>
+      ))}
+    </View>
+  );
+}
+
+// 멤버 이름 첫 글자 동그라미. 입력·투표를 마치면 코랄 체크가 붙는다
+function Avatar({ name, done }: { name: string; done: boolean }) {
+  return (
+    <View style={styles.avatar}>
+      <ThemedText style={styles.avatarText}>{name.slice(0, 1)}</ThemedText>
+      {done && (
+        <View style={styles.avatarBadge}>
+          <Check size={10} strokeWidth={4} color={Palette.white} />
+        </View>
+      )}
     </View>
   );
 }
 
 const styles = StyleSheet.create({
   container: { flex: 1 },
-  content: { padding: Spacing.four, paddingRight: Spacing.four + 4, gap: Spacing.twoHalf },
-  header: { gap: Spacing.threeHalf, marginBottom: Spacing.two },
-  // 주요 카드: Glacier Blue 면 + 잉크 테두리 + 딱딱한 그림자
-  card: { ...Neo.box, ...Neo.shadow, padding: Spacing.threeHalf, gap: Spacing.twoHalf, backgroundColor: Palette.glacier },
-  cardWhite: { backgroundColor: Palette.white },
-  code: { letterSpacing: 6, fontVariant: ['tabular-nums'] },
+  content: { padding: Spacing.four, gap: Spacing.two },
+  header: { gap: Spacing.three, marginBottom: Spacing.one },
+  card: { ...Ui.card, padding: Spacing.threeHalf, gap: Spacing.three },
+  cardSoft: { backgroundColor: Palette.accentSoft, boxShadow: 'none', gap: Spacing.one },
+  codeRow: { flexDirection: 'row', alignItems: 'flex-start', gap: Spacing.two },
+  code: { letterSpacing: 4, fontVariant: ['tabular-nums'] },
+  progress: { flexDirection: 'row', gap: Spacing.one },
+  progressBar: { height: 4, borderRadius: 2, backgroundColor: Palette.sunken, marginBottom: 6 },
+  progressText: { color: Palette.muted, fontSize: 13 },
   step: {
-    flexDirection: 'row', alignItems: 'center', gap: Spacing.twoHalf, minHeight: 52,
-    paddingHorizontal: Spacing.three, ...Neo.box, ...Neo.shadowSm, backgroundColor: Palette.white,
+    flexDirection: 'row', alignItems: 'center', gap: Spacing.twoHalf, minHeight: 56,
+    borderBottomWidth: 1, borderColor: Palette.line,
   },
-  stepValue: { flexShrink: 1, maxWidth: '50%', textAlign: 'right' },
-  candidate: { ...Neo.box, ...Neo.shadowSm, padding: Spacing.three, gap: Spacing.twoHalf, backgroundColor: Palette.white },
-  candidateOn: { backgroundColor: Palette.glacierSoft, ...Neo.shadow },
+  stepLabel: { fontWeight: '600' },
+  stepValue: { flexShrink: 1, maxWidth: '50%', textAlign: 'right', fontWeight: '600' },
+  candidate: {
+    padding: Spacing.three, gap: Spacing.twoHalf, backgroundColor: Palette.bg,
+    borderRadius: 16, borderWidth: 1.5, borderColor: 'transparent',
+  },
+  candidateOn: { backgroundColor: Palette.accentSoft, borderColor: Palette.accent },
   candidateMain: { flexDirection: 'row', alignItems: 'flex-start', gap: Spacing.twoHalf },
   nameRow: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two },
-  candName: { fontWeight: '800', fontSize: 17 },
+  candName: { fontWeight: '700', fontSize: 17 },
   metaRow: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: Spacing.two, marginTop: 2 },
-  wonBadge: { backgroundColor: Palette.red, borderRadius: Radius.chip, borderWidth: 2, borderColor: Palette.ink, paddingHorizontal: 6, paddingVertical: 1 },
-  wonText: { color: Palette.white, fontSize: 12, lineHeight: 16, fontWeight: '800' },
-  votes: { fontSize: 26, lineHeight: 30, fontWeight: '900', color: Palette.ink, fontVariant: ['tabular-nums'] },
+  wonBadge: { backgroundColor: Palette.accent, borderRadius: Radius.chip, paddingHorizontal: 8, paddingVertical: 2 },
+  wonText: { color: Palette.ink, fontSize: 12, lineHeight: 16, fontWeight: '800' },
+  votes: { fontSize: 26, lineHeight: 30, fontWeight: '800', color: Palette.ink, fontVariant: ['tabular-nums'] },
   travel: { marginTop: Spacing.two, gap: Spacing.one },
-  track: { height: 10, borderRadius: 5, borderWidth: 2, borderColor: Palette.ink, backgroundColor: Palette.white, overflow: 'hidden' },
-  fill: { height: '100%', backgroundColor: Palette.glacier, borderRightWidth: 2, borderColor: Palette.ink },
-  tick: { position: 'absolute', top: -5, width: 3, height: 16, marginLeft: -1.5, borderRadius: 1, backgroundColor: Palette.ink },
+  track: { height: 8, borderRadius: 4, backgroundColor: Palette.line, overflow: 'hidden' },
+  fill: { height: '100%', borderRadius: 4, backgroundColor: '#B0B8C1' },
+  tick: { position: 'absolute', top: -2, width: 2, height: 12, marginLeft: -1, borderRadius: 1, backgroundColor: Palette.ink },
   travelText: { fontVariant: ['tabular-nums'] },
-  num: { color: Palette.ink, fontWeight: '800' },
-  finalBlock: { ...Neo.box, ...Neo.shadowSm, backgroundColor: Palette.white, padding: Spacing.three, gap: Spacing.one },
-  finalName: { fontSize: 22, lineHeight: 30, fontWeight: '800', color: Palette.red },
+  num: { color: Palette.ink, fontWeight: '700' },
+  fairest: { color: Palette.accentInk, fontWeight: '700' },
+  finalBlock: { backgroundColor: Palette.ink, borderRadius: 16, padding: Spacing.threeHalf, gap: Spacing.one },
+  finalWhen: { color: Palette.white },
+  finalName: { fontSize: 24, lineHeight: 32, fontWeight: '800', letterSpacing: -0.6, color: Palette.accent },
+  finalMeta: { color: 'rgba(255,255,255,0.72)' },
   voteBtn: {
-    flexDirection: 'row', alignItems: 'center', gap: 4, minHeight: 36, paddingHorizontal: Spacing.twoHalf,
-    ...Neo.box, ...Neo.shadowSm, borderRadius: Radius.chip, backgroundColor: Palette.white,
+    flexDirection: 'row', alignItems: 'center', gap: 4, minHeight: 36, paddingHorizontal: Spacing.three,
+    borderRadius: Radius.chip, backgroundColor: Palette.surface, borderWidth: 1.5, borderColor: Palette.line,
   },
-  voteOn: { backgroundColor: Palette.ink },
-  voteText: { color: Palette.ink, fontWeight: '800' },
+  voteOn: { backgroundColor: Palette.ink, borderColor: Palette.ink },
+  voteText: { color: Palette.ink, fontWeight: '700' },
   dim: { opacity: 0.45 },
-  row: { flexDirection: 'row', gap: Spacing.twoHalf, justifyContent: 'center' },
+  row: { flexDirection: 'row', gap: Spacing.two, justifyContent: 'center' },
   flex: { flex: 1 },
   link: { padding: Spacing.two },
-  switchRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingHorizontal: Spacing.one },
+  switchRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', minHeight: 48 },
+  section: { marginTop: Spacing.two },
   member: {
-    flexDirection: 'row', alignItems: 'center', gap: Spacing.twoHalf,
-    paddingHorizontal: Spacing.three, paddingVertical: Spacing.twoHalf, ...Neo.box, ...Neo.shadowSm, backgroundColor: Palette.white,
+    flexDirection: 'row', alignItems: 'center', gap: Spacing.three,
+    paddingHorizontal: Spacing.three, paddingVertical: Spacing.twoHalf, ...Ui.card, borderRadius: 16,
   },
-  memberIcon: { marginRight: 2 },
+  avatar: { width: 40, height: 40, borderRadius: 20, backgroundColor: Palette.sunken, alignItems: 'center', justifyContent: 'center' },
+  avatarText: { fontWeight: '700', color: Palette.secondary },
+  avatarBadge: {
+    position: 'absolute', right: -2, bottom: -2, width: 18, height: 18, borderRadius: 9,
+    backgroundColor: Palette.accent, borderWidth: 2, borderColor: Palette.white, alignItems: 'center', justifyContent: 'center',
+  },
   hint: { textAlign: 'center' },
   footer: { gap: Spacing.three, marginTop: Spacing.three },
   danger: { alignItems: 'center', padding: Spacing.three },

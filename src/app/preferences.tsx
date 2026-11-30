@@ -7,7 +7,7 @@ import { Ban, Heart } from 'lucide-react-native';
 import { Button } from '@/components/button';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
-import { Neo, Palette, Radius, Spacing } from '@/constants/theme';
+import { Palette, Radius, Spacing, Ui } from '@/constants/theme';
 import { supabase } from '@/lib/supabase';
 import { friendlyError } from '@/lib/party';
 
@@ -70,12 +70,12 @@ export default function PreferencesScreen() {
         onPress={() => cycle(key)}
         style={({ pressed }) => [
           styles.chip,
-          v === 'like' ? Neo.on : v === 'dislike' ? styles.dislike : Neo.off,
-          pressed && Neo.pressedSm,
+          v === 'like' ? Ui.on : v === 'dislike' ? styles.dislike : Ui.off,
+          pressed && Ui.pressed,
         ]}>
-        {v === 'like' && <Heart size={16} strokeWidth={2.5} color={Palette.ink} fill={Palette.white} />}
-        {v === 'dislike' && <Ban size={16} strokeWidth={2.5} color={Palette.white} />}
-        <ThemedText type="small" style={[{ fontWeight: '700' }, v === 'dislike' && { color: Palette.white }]}>{label}</ThemedText>
+        {v === 'like' && <Heart size={15} strokeWidth={2.5} color={Palette.accent} fill={Palette.accent} />}
+        {v === 'dislike' && <Ban size={15} strokeWidth={2.5} color={Palette.white} />}
+        <ThemedText type="small" style={[{ fontWeight: '600' }, v === 'like' && Ui.onText, v === 'dislike' && { color: Palette.white }]}>{label}</ThemedText>
       </Pressable>
     );
   };
@@ -91,10 +91,14 @@ export default function PreferencesScreen() {
             누구에게도 공개되지 않고, 추천 계산에만 쓰여요. 한 번 누르면 좋아요, 두 번 누르면 싫어요예요. 싫어요를 고른 곳은 추천에서 빠져요.
           </ThemedText>
         </View>
-        <ThemedText type="smallBold">음식</ThemedText>
-        <View style={styles.chips}>{categories.map((c) => chip(k('category', c), c))}</View>
-        <ThemedText type="smallBold">동네</ThemedText>
-        <View style={styles.chips}>{regions.map((r) => chip(k('region', r.id), r.name))}</View>
+        <View style={styles.card}>
+          <ThemedText style={styles.heading}>음식</ThemedText>
+          <View style={styles.chips}>{categories.map((c) => chip(k('category', c), c))}</View>
+        </View>
+        <View style={styles.card}>
+          <ThemedText style={styles.heading}>동네</ThemedText>
+          <View style={styles.chips}>{regions.map((r) => chip(k('region', r.id), r.name))}</View>
+        </View>
       </ScrollView>
       <SafeAreaView edges={['bottom']} style={styles.panel}>
         <Button title="저장" onPress={save} busy={saving} />
@@ -107,9 +111,11 @@ const styles = StyleSheet.create({
   container: { flex: 1 },
   center: { flex: 1, alignItems: 'center', justifyContent: 'center' },
   content: { padding: Spacing.four, gap: Spacing.three },
-  notice: { ...Neo.box, ...Neo.shadow, backgroundColor: Palette.glacier, padding: Spacing.three, gap: 4, marginRight: 4 },
-  dislike: { borderWidth: 2, borderColor: Palette.ink, backgroundColor: Palette.red, boxShadow: `2px 2px 0px ${Palette.ink}` },
+  notice: { backgroundColor: Palette.accentSoft, borderRadius: Radius.card, padding: Spacing.threeHalf, gap: 4 },
+  card: { ...Ui.card, padding: Spacing.threeHalf, gap: Spacing.twoHalf },
+  heading: { fontWeight: '700', fontSize: 17 },
+  dislike: { backgroundColor: Palette.ink, borderWidth: 1.5, borderColor: Palette.ink },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.two },
-  chip: { flexDirection: 'row', alignItems: 'center', gap: 4, borderRadius: Radius.chip, paddingHorizontal: Spacing.twoHalf, paddingVertical: Spacing.two },
+  chip: { flexDirection: 'row', alignItems: 'center', gap: 4, borderRadius: Radius.chip, paddingHorizontal: Spacing.three, paddingVertical: Spacing.two },
   panel: { padding: Spacing.three },
 });

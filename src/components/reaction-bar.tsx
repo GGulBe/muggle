@@ -4,7 +4,7 @@ import { SmilePlus } from 'lucide-react-native';
 import Animated, { FadeIn, FadeInUp, FadeOut, LinearTransition } from 'react-native-reanimated';
 
 import { ThemedText } from '@/components/themed-text';
-import { Neo, Palette, Radius } from '@/constants/theme';
+import { Palette, Radius, Ui } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { firstEmoji, type Reaction } from '@/lib/party';
 
@@ -58,7 +58,7 @@ export function ReactionBar({ reactions, me, onToggle }: Props) {
 
   const chip = (on: boolean) => [
     styles.chip,
-    on ? Neo.on : Neo.off,
+    on ? Ui.on : Ui.off,
   ];
 
   return (
@@ -84,7 +84,7 @@ export function ReactionBar({ reactions, me, onToggle }: Props) {
         accessibilityLabel="이모지 반응 추가"
         onPress={() => setAdding(true)}
         style={({ pressed }) => [...chip(false), pressed && styles.pressed]}>
-        <SmilePlus size={18} strokeWidth={2.5} color={Palette.ink} />
+        <SmilePlus size={18} strokeWidth={2} color={Palette.secondary} />
       </Pressable>
 
       {/* 채팅 앱처럼 아래에서 바로 이모지 패널이 올라오고, 누르면 바로 반응 */}
@@ -130,15 +130,18 @@ const styles = StyleSheet.create({
   row: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
   chip: { flexDirection: 'row', alignItems: 'center', gap: 4, borderRadius: Radius.chip, paddingHorizontal: 10, minHeight: 32 },
   pressed: { transform: [{ scale: 0.96 }] },
-  mineCount: { color: Palette.ink, fontWeight: '600' },
-  backdrop: { ...StyleSheet.absoluteFill, backgroundColor: 'rgba(29,42,51,0.4)' },
-  sheet: { ...Neo.box, position: 'absolute', left: 0, right: 0, bottom: 0, maxHeight: '45%', padding: 12, paddingBottom: 32, backgroundColor: Palette.white },
+  mineCount: { color: Palette.accentInk, fontWeight: '700' },
+  backdrop: { ...StyleSheet.absoluteFill, backgroundColor: 'rgba(25,31,40,0.4)' },
+  sheet: {
+    position: 'absolute', left: 0, right: 0, bottom: 0, maxHeight: '45%', padding: 12, paddingBottom: 32,
+    backgroundColor: Palette.surface, borderTopLeftRadius: 24, borderTopRightRadius: 24,
+  },
   // 키보드로 고를 땐 키보드에 가리지 않게 위쪽에
-  sheetTop: { bottom: undefined, top: 120, left: 24, right: 24, padding: 20, gap: 12, ...Neo.shadow },
+  sheetTop: { bottom: undefined, top: 120, left: 24, right: 24, padding: 20, gap: 12, borderRadius: 24, ...Ui.float },
   grid: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center' },
   cell: { width: 52, height: 52, alignItems: 'center', justifyContent: 'center', borderRadius: Radius.chip },
-  cellPressed: { backgroundColor: Palette.glacierSoft },
+  cellPressed: { backgroundColor: Palette.accentSoft },
   emoji: { fontSize: 30, lineHeight: 38 },
   more: { alignItems: 'center', paddingTop: 12 },
-  input: { height: 56, ...Neo.input, paddingHorizontal: 16, fontSize: 28, textAlign: 'center' },
+  input: { height: 56, ...Ui.input, paddingHorizontal: 16, fontSize: 28, textAlign: 'center' },
 });

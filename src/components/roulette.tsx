@@ -15,8 +15,8 @@ type Props = {
 const SIZE = 260;
 const R = SIZE / 2;
 const SPIN_MS = 4000;
-// 파란 카드 위에서 보이게 흰색·옅은 빙하색을 번갈아, 칸마다 잉크 테두리 (네오 브루탈리즘)
-const COLORS = ['#FFFFFF', '#E3EEF5', '#F1F3F4', '#C9E0EE'];
+// 흰 카드 위에서 보이게 연한 코랄·회색을 번갈아, 칸 사이는 흰 선
+const COLORS = ['#FFF1EC', '#F5F6F8', '#FFDCD2', '#EEF0F3'];
 
 // 위쪽(12시)에서 시계 방향 각도 → 원 위의 점
 const point = (deg: number, r = R) => {
@@ -74,9 +74,9 @@ export function Roulette({ items, winner, playKey, onDone }: Props) {
               : `M ${R} ${R} L ${point(a)} A ${R} ${R} 0 ${seg > 180 ? 1 : 0} 1 ${point(a + seg)} Z`;
             return (
               <G key={it.id}>
-                <Path d={path} fill={COLORS[i % COLORS.length]} stroke="#1D2A33" strokeWidth={3} />
+                <Path d={path} fill={COLORS[i % COLORS.length]} stroke="#FFFFFF" strokeWidth={3} />
                 <G transform={`rotate(${a + seg / 2} ${R} ${R})`}>
-                  <SvgText x={R} y={R * 0.38} fill="#1D2A33" fontSize={15} fontWeight="800" textAnchor="middle">
+                  <SvgText x={R} y={R * 0.38} fill="#191F28" fontSize={15} fontWeight="700" textAnchor="middle">
                     {it.label.length > 9 ? `${it.label.slice(0, 8)}…` : it.label}
                   </SvgText>
                 </G>
@@ -96,7 +96,7 @@ const styles = StyleSheet.create({
   pointer: {
     width: 0, height: 0, marginBottom: -14, zIndex: 1,
     borderLeftWidth: 12, borderRightWidth: 12, borderTopWidth: 20,
-    borderLeftColor: 'transparent', borderRightColor: 'transparent', borderTopColor: '#E4002B',
+    borderLeftColor: 'transparent', borderRightColor: 'transparent', borderTopColor: '#FF5A3C',
   },
-  wheel: { borderRadius: R, boxShadow: '4px 4px 0px #1D2A33' },
+  wheel: { borderRadius: R, boxShadow: '0px 8px 24px rgba(25,31,40,0.12)' },
 });

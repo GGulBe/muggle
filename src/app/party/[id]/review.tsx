@@ -8,7 +8,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { Button } from '@/components/button';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
-import { Neo, Palette, Radius, Spacing } from '@/constants/theme';
+import { Palette, Radius, Spacing, Ui } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { supabase } from '@/lib/supabase';
 import { friendlyError } from '@/lib/party';
@@ -99,7 +99,7 @@ export default function ReviewScreen() {
 
   const chip = (on: boolean) => [
     styles.chip,
-    on ? Neo.on : Neo.off,
+    on ? Ui.on : Ui.off,
   ];
   const focusInput = (k: 'menu' | 'body') => {
     setTyping(true);
@@ -121,7 +121,7 @@ export default function ReviewScreen() {
               onPress={() => setRating(n)} hitSlop={6}>
               {/* 고를 때마다 별이 튀어 오르게 key로 다시 마운트 */}
               <Animated.View key={`${n}-${rating >= n}`} entering={rating >= n ? FadeIn.duration(160) : undefined}>
-                <ThemedText style={[styles.star, { color: rating >= n ? Palette.red : Palette.line }]}>★</ThemedText>
+                <ThemedText style={[styles.star, { color: rating >= n ? Palette.accent : Palette.line }]}>★</ThemedText>
               </Animated.View>
             </Pressable>
           ))}
@@ -132,8 +132,8 @@ export default function ReviewScreen() {
           {choices.map((m) => (
             <Animated.View key={m} entering={FadeIn.duration(200)}>
               <Pressable accessibilityRole="checkbox" accessibilityState={{ checked: menus.includes(m) }} onPress={() => toggleMenu(m)} style={chip(menus.includes(m))}>
-                {menus.includes(m) && <Check size={16} strokeWidth={2} color={Palette.ink} />}
-                <ThemedText type="small">{m}</ThemedText>
+                {menus.includes(m) && <Check size={16} strokeWidth={2.5} color={Palette.accentInk} />}
+                <ThemedText type="small" style={menus.includes(m) && Ui.onText}>{m}</ThemedText>
               </Pressable>
             </Animated.View>
           ))}
@@ -196,13 +196,13 @@ const styles = StyleSheet.create({
   typing: { paddingBottom: 500 },
   stars: { flexDirection: 'row', gap: Spacing.two },
   star: { fontSize: 40, lineHeight: 48 },
-  gold: { color: Palette.slate },
+  gold: { color: Palette.accent },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.two },
-  chip: { flexDirection: 'row', alignItems: 'center', gap: 4, borderRadius: Radius.chip, paddingHorizontal: Spacing.twoHalf, paddingVertical: Spacing.two },
+  chip: { flexDirection: 'row', alignItems: 'center', gap: 4, borderRadius: Radius.chip, paddingHorizontal: Spacing.three, paddingVertical: Spacing.two },
   addRow: { flexDirection: 'row', gap: Spacing.two, alignItems: 'center' },
-  input: { height: 48, ...Neo.input, paddingHorizontal: Spacing.three, fontSize: 16 },
+  input: { height: 52, ...Ui.input, backgroundColor: Palette.surface, paddingHorizontal: Spacing.three, fontSize: 16 },
   body: { height: 96, paddingTop: 12, textAlignVertical: 'top' },
-  review: { ...Neo.box, ...Neo.shadowSm, padding: Spacing.three, gap: 4, backgroundColor: Palette.white, marginRight: 2 },
+  review: { ...Ui.card, borderRadius: 16, padding: Spacing.three, gap: 4 },
   flex: { flex: 1 },
   panel: { padding: Spacing.three },
 });

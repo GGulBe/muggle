@@ -3,11 +3,13 @@ import { useCallback, useState } from 'react';
 import { Alert, FlatList, Pressable, StyleSheet, TextInput, View } from 'react-native';
 import { ChevronRight } from 'lucide-react-native';
 import Animated, { FadeInDown } from 'react-native-reanimated';
+import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Button } from '@/components/button';
+import { StatusPill } from '@/components/status-pill';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
-import { Neo, Palette, Radius, Spacing } from '@/constants/theme';
+import { Palette, Radius, Spacing, Ui } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { formatDay, friendlyError, SLOT_LABEL, STATUS_LABEL, type Party, type Slot } from '@/lib/party';
 import { supabase } from '@/lib/supabase';
@@ -17,7 +19,7 @@ type Row = Party & { final_date: string | null; final_slot: Slot | null; final_p
 export default function HomeScreen() {
   const theme = useTheme();
   const [nickname, setNickname] = useState('');
-  const [parties, setParties] = useState<Row[]>([]);
+  const [parties, setParties] = useState<Row[] | null>(null);
   const [code, setCode] = useState('');
   const [busy, setBusy] = useState<'join' | null>(null);
 
@@ -49,73 +51,78 @@ export default function HomeScreen() {
 
   return (
     <ThemedView style={styles.container}>
-      <FlatList
-        contentContainerStyle={styles.content}
-        data={parties}
-        keyExtractor={(p) => p.id}
-        ListHeaderComponent={
-          <View style={styles.header}>
-            <ThemedText type="subtitle" style={styles.titleBlock}>약속 정하기</ThemedText>
-            <Button title="새 파티 만들기" onPress={() => router.push('/new')} />
-            <View style={styles.joinRow}>
-              <TextInput
-                value={code}
-                onChangeText={(t) => setCode(t.toUpperCase())}
-                placeholder="초대 코드 6자리"
-                placeholderTextColor={theme.muted}
-                autoCapitalize="characters"
-                autoCorrect={false}
-                maxLength={6}
-                accessibilityLabel="초대 코드"
-                style={[
-                  styles.input,
-                  { color: theme.text, letterSpacing: code ? 4 : 0 },
-                ]}
-              />
-              <Button
-                title="참여"
-                variant="secondary"
-                onPress={joinParty}
-                disabled={code.length !== 6}
-                busy={busy === 'join'}
-              />
-            </View>
-            {parties.length > 0 && <ThemedText type="smallBold" themeColor="textSecondary" style={styles.section}>내 파티 {parties.length}</ThemedText>}
-          </View>
-        }
-        renderItem={({ item, index }) => (
-          <Animated.View entering={FadeInDown.delay(Math.min(index, 5) * 50).duration(300)}>
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel={`파티 ${item.code}, ${STATUS_LABEL[item.status]}`}
-              onPress={() => router.push(`/party/${item.id}`)}
-              style={({ pressed }) => [styles.row, pressed && Neo.pressed]}>
-              <View style={styles.rowText}>
-                <ThemedText style={styles.code}>{item.code}</ThemedText>
-                {item.status === 'closed' && item.final_date && item.final_slot ? (
-                  <ThemedText type="small" themeColor="textSecondary" numberOfLines={1}>
-                    {formatDay(item.final_date)} {SLOT_LABEL[item.final_slot]}{item.final_place ? `, ${item.final_place.name}` : ''}
-                  </ThemedText>
-                ) : null}
+      <SafeAreaView edges={['top']} style={styles.container}>
+        <FlatList
+          contentContainerStyle={styles.content}
+          data={parties ?? []}
+          keyExtractor={(p) => p.id}
+          ListHeaderComponent={
+            <View style={styles.header}>
+              <View style={styles.hello}>
+                <ThemedText style={styles.brand}>muggle</ThemedText>
+                <ThemedText type="title">{nickname ? `${nickname}님,\n어디서 만날까요?` : '어디서 만날까요?'}</ThemedText>
               </View>
-              <View style={[styles.status, item.status === 'voting' && styles.statusVoting, item.status === 'closed' && styles.statusClosed]}>
-                <ThemedText type="small" style={[styles.statusText, item.status === 'closed' && { color: Palette.white }]}>
-                  {STATUS_LABEL[item.status]}
+
+              <View style={styles.card}>
+                <Button title="새 파티 만들기" onPress={() => router.push('/new')} />
+                <View style={styles.divider}>
+                  <View style={styles.line} />
+                  <ThemedText type="small" themeColor="muted">초대 코드가 있다면</ThemedText>
+                  <View style={styles.line} />
+                </View>
+                <View style={styles.joinRow}>
+                  <TextInput
+                    value={code}
+                    onChangeText={(t) => setCode(t.toUpperCase())}
+                    placeholder="코드 6자리"
+                    placeholderTextColor={theme.muted}
+                    autoCapitalize="characters"
+                    autoCorrect={false}
+                    maxLength={6}
+                    accessibilityLabel="초대 코드"
+                    style={[styles.input, { color: theme.text, letterSpacing: code ? 4 : 0 }]}
+                  />
+                  <Button title="참여" variant="secondary" onPress={joinParty} disabled={code.length !== 6} busy={busy === 'join'} />
+                </View>
+              </View>
+
+              {parties && (
+                <ThemedText type="smallBold" themeColor="textSecondary" style={styles.section}>
+                  {parties.length ? `내 파티 ${parties.length}` : '아직 참여한 파티가 없어요'}
                 </ThemedText>
-              </View>
-              <ChevronRight size={20} strokeWidth={2.5} color={Palette.ink} />
-            </Pressable>
-          </Animated.View>
-        )}
-        ListFooterComponent={
-          <View style={styles.footer}>
-            {nickname ? <ThemedText type="small" themeColor="muted">{nickname}</ThemedText> : null}
-            <Pressable accessibilityRole="button" onPress={() => supabase.auth.signOut()} hitSlop={12}>
-              <ThemedText type="small" themeColor="textSecondary" style={styles.underline}>로그아웃</ThemedText>
-            </Pressable>
-          </View>
-        }
-      />
+              )}
+            </View>
+          }
+          renderItem={({ item, index }) => (
+            <Animated.View entering={FadeInDown.delay(Math.min(index, 5) * 50).duration(300)}>
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={`파티 ${item.code}, ${STATUS_LABEL[item.status]}`}
+                onPress={() => router.push(`/party/${item.id}`)}
+                style={({ pressed }) => [styles.row, pressed && Ui.pressed]}>
+                <View style={styles.rowText}>
+                  <ThemedText style={styles.code}>{item.code}</ThemedText>
+                  {item.status === 'closed' && item.final_date && item.final_slot ? (
+                    <ThemedText type="small" themeColor="textSecondary" numberOfLines={1}>
+                      {formatDay(item.final_date)} {SLOT_LABEL[item.final_slot]}{item.final_place ? `, ${item.final_place.name}` : ''}
+                    </ThemedText>
+                  ) : null}
+                </View>
+                <StatusPill status={item.status} />
+                <ChevronRight size={20} strokeWidth={2} color={Palette.muted} />
+              </Pressable>
+            </Animated.View>
+          )}
+          ListFooterComponent={
+            <View style={styles.footer}>
+              {nickname ? <ThemedText type="small" themeColor="muted">{nickname}</ThemedText> : null}
+              <Pressable accessibilityRole="button" onPress={() => supabase.auth.signOut()} hitSlop={12}>
+                <ThemedText type="small" themeColor="muted" style={styles.underline}>로그아웃</ThemedText>
+              </Pressable>
+            </View>
+          }
+        />
+      </SafeAreaView>
     </ThemedView>
   );
 }
@@ -123,25 +130,21 @@ export default function HomeScreen() {
 const styles = StyleSheet.create({
   container: { flex: 1 },
   content: { padding: Spacing.four, gap: Spacing.twoHalf },
-  header: { gap: Spacing.three, marginBottom: Spacing.one },
-  titleBlock: { gap: Spacing.one, marginTop: Spacing.two, marginBottom: Spacing.two },
-  section: { marginTop: Spacing.four },
-  joinRow: { flexDirection: 'row', gap: Spacing.twoHalf },
-  input: {
-    flex: 1, height: 48, ...Neo.box, backgroundColor: Palette.white,
-    paddingHorizontal: Spacing.three, fontSize: 16, fontWeight: '600',
-  },
+  header: { gap: Spacing.four, marginBottom: Spacing.one },
+  hello: { gap: Spacing.two, marginTop: Spacing.three },
+  brand: { fontSize: 15, fontWeight: '800', color: Palette.accent, letterSpacing: -0.2 },
+  card: { ...Ui.card, padding: Spacing.threeHalf, gap: Spacing.three },
+  divider: { flexDirection: 'row', alignItems: 'center', gap: Spacing.twoHalf },
+  line: { flex: 1, height: 1, backgroundColor: Palette.line },
+  section: { marginTop: Spacing.two },
+  joinRow: { flexDirection: 'row', gap: Spacing.two },
+  input: { flex: 1, height: 52, ...Ui.input, paddingHorizontal: Spacing.three, fontSize: 16, fontWeight: '600' },
   row: {
-    flexDirection: 'row', alignItems: 'center', gap: Spacing.twoHalf, minHeight: 64,
-    paddingHorizontal: Spacing.three, paddingVertical: Spacing.twoHalf,
-    backgroundColor: Palette.white, ...Neo.box, ...Neo.shadow, marginRight: 4,
+    flexDirection: 'row', alignItems: 'center', gap: Spacing.twoHalf, minHeight: 72,
+    paddingHorizontal: Spacing.threeHalf, paddingVertical: Spacing.three, ...Ui.card, borderRadius: Radius.card,
   },
   rowText: { flex: 1, gap: 2 },
-  code: { fontWeight: '800', fontSize: 18, letterSpacing: 1, fontVariant: ['tabular-nums'] },
-  status: { borderRadius: Radius.chip, borderWidth: 2, borderColor: Palette.ink, paddingHorizontal: Spacing.two, paddingVertical: 1, backgroundColor: Palette.white },
-  statusVoting: { backgroundColor: Palette.glacier },
-  statusClosed: { backgroundColor: Palette.red },
-  statusText: { color: Palette.ink, fontWeight: '700', fontSize: 13 },
+  code: { fontWeight: '700', fontSize: 18, letterSpacing: 1.5, fontVariant: ['tabular-nums'] },
   footer: { alignItems: 'center', gap: Spacing.one, padding: Spacing.five },
   underline: { textDecorationLine: 'underline' },
 });

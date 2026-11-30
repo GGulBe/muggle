@@ -1,6 +1,6 @@
 import { ActivityIndicator, Pressable, StyleSheet, Text, type PressableProps } from 'react-native';
 
-import { Neo, Palette } from '@/constants/theme';
+import { Palette, Radius, Ui } from '@/constants/theme';
 
 type Props = PressableProps & { title: string; busy?: boolean; variant?: 'primary' | 'secondary' };
 
@@ -13,8 +13,8 @@ export function Button({ title, busy, variant = 'primary', disabled, style, ...r
       style={(state) => [
         styles.base,
         primary ? styles.primary : styles.secondary,
-        disabled && (primary ? styles.primaryOff : { opacity: 0.4, boxShadow: 'none' }),
-        state.pressed && !disabled && Neo.pressed,
+        disabled && (primary ? styles.primaryOff : { opacity: 0.4 }),
+        state.pressed && !disabled && Ui.pressed,
         typeof style === 'function' ? style(state) : style,
       ]}
       {...rest}>
@@ -28,9 +28,9 @@ export function Button({ title, busy, variant = 'primary', disabled, style, ...r
 }
 
 const styles = StyleSheet.create({
-  base: { height: 48, ...Neo.box, ...Neo.shadow, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 20 },
-  primary: { backgroundColor: Palette.red },
-  primaryOff: { backgroundColor: Palette.line, borderColor: Palette.muted, boxShadow: 'none' },
-  secondary: { backgroundColor: Palette.white },
-  text: { fontSize: 16, fontWeight: '800' },
+  base: { height: 52, borderRadius: Radius.control, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 20 },
+  primary: { backgroundColor: Palette.ink },
+  primaryOff: { backgroundColor: Palette.line },
+  secondary: { backgroundColor: Palette.surface, borderWidth: 1.5, borderColor: Palette.line },
+  text: { fontSize: 16, fontWeight: '700', letterSpacing: -0.2 },
 });

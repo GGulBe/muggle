@@ -15,7 +15,12 @@
         "backgroundImage": "./assets/images/android-icon-background.png",
         "monochromeImage": "./assets/images/android-icon-monochrome.png"
       },
-      "predictiveBackGestureEnabled": false
+      "predictiveBackGestureEnabled": false,
+      "permissions": [
+        "android.permission.READ_CALENDAR",
+        "android.permission.WRITE_CALENDAR"
+      ],
+      "package": "com.anonymous.muggle"
     },
     "web": {
       "output": "server",
@@ -26,7 +31,7 @@
       [
         "expo-splash-screen",
         {
-          "backgroundColor": "#F1F3F4",
+          "backgroundColor": "#F5F6F8",
           "image": "./assets/images/splash-icon.png",
           "imageWidth": 76
         }

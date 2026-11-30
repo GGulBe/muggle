@@ -2,6 +2,7 @@ import type { Session } from '@supabase/supabase-js';
 import * as Linking from 'expo-linking';
 import { DefaultTheme, Stack, ThemeProvider } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
+import { StatusBar } from 'expo-status-bar';
 import { useEffect, useState } from 'react';
 
 import { AnimatedSplashOverlay } from '@/components/animated-icon';
@@ -31,7 +32,8 @@ export default function RootLayout() {
   }, []);
 
   return (
-    <ThemeProvider value={{ ...DefaultTheme, colors: { ...DefaultTheme.colors, background: Palette.polar, card: Palette.polar, text: Palette.ink, primary: Palette.red, border: Palette.line } }}>
+    <ThemeProvider value={{ ...DefaultTheme, colors: { ...DefaultTheme.colors, background: Palette.bg, card: Palette.bg, text: Palette.ink, primary: Palette.accent, border: Palette.line } }}>
+      <StatusBar style="dark" />
       <AnimatedSplashOverlay />
       {session === undefined ? null : session ? (
         <Stack
@@ -39,10 +41,10 @@ export default function RootLayout() {
             headerBackTitle: '뒤로',
             headerShadowVisible: false,
             headerTintColor: Palette.ink,
-            headerTitleStyle: { fontSize: 17, fontWeight: '500' },
-            contentStyle: { backgroundColor: Palette.polar },
+            headerTitleStyle: { fontSize: 17, fontWeight: '700' },
+            contentStyle: { backgroundColor: Palette.bg },
           }}>
-          <Stack.Screen name="index" options={{ title: 'muggle' }} />
+          <Stack.Screen name="index" options={{ headerShown: false }} />
           <Stack.Screen name="party/[id]/index" options={{ title: '파티' }} />
           <Stack.Screen name="party/[id]/pin" options={{ title: '출발지 설정' }} />
           <Stack.Screen name="party/[id]/dates" options={{ title: '가능한 날짜' }} />

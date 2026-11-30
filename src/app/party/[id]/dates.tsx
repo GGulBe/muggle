@@ -2,11 +2,12 @@ import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { ActivityIndicator, Alert, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { ChevronLeft, ChevronRight } from 'lucide-react-native';
 
 import { Button } from '@/components/button';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
-import { Neo, Palette, Radius, Spacing } from '@/constants/theme';
+import { Palette, Radius, Spacing, Ui } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { formatDay, friendlyError, localDate, SLOT_LABEL, SLOTS, type Slot } from '@/lib/party';
 import { supabase } from '@/lib/supabase';
@@ -92,15 +93,16 @@ export default function DatesScreen() {
           날짜를 누르고 아래에서 가능한 시간대를 골라 주세요. 다른 사람에게는 내 선택이 보이지 않아요.
         </ThemedText>
 
+        <View style={styles.calendar}>
         <View style={styles.monthRow}>
           <Pressable accessibilityRole="button" accessibilityLabel="이전 달" disabled={month === 0}
             onPress={() => setMonth(month - 1)} style={[styles.nav, { opacity: month === 0 ? 0.3 : 1 }]}>
-            <ThemedText type="subtitle">‹</ThemedText>
+            <ChevronLeft size={24} strokeWidth={2} color={Palette.ink} />
           </Pressable>
-          <ThemedText type="smallBold">{shown.getFullYear()}년 {shown.getMonth() + 1}월</ThemedText>
+          <ThemedText style={styles.month}>{shown.getFullYear()}년 {shown.getMonth() + 1}월</ThemedText>
           <Pressable accessibilityRole="button" accessibilityLabel="다음 달" disabled={month === MONTHS - 1}
             onPress={() => setMonth(month + 1)} style={[styles.nav, { opacity: month === MONTHS - 1 ? 0.3 : 1 }]}>
-            <ThemedText type="subtitle">›</ThemedText>
+            <ChevronRight size={24} strokeWidth={2} color={Palette.ink} />
           </Pressable>
         </View>
 
@@ -121,25 +123,26 @@ export default function DatesScreen() {
                 accessibilityState={{ selected: focused, disabled: past }}
                 accessibilityLabel={`${formatDay(day)}${on.length ? `, ${on.map((s) => SLOT_LABEL[s]).join(', ')} 가능` : ''}`}
                 onPress={() => setFocus(day)}
-                style={[styles.cell, styles.day, on.length > 0 && { backgroundColor: Palette.glacier }, focused && styles.focused]}>
-                <ThemedText type="small" style={[past && { opacity: 0.3 }, i % 7 === 0 && styles.sun]}>
+                style={[styles.cell, styles.day, on.length > 0 && { backgroundColor: Palette.accentSoft }, focused && styles.focused]}>
+                <ThemedText type="small" style={[styles.dayText, past && { opacity: 0.3 }, i % 7 === 0 && styles.sun, focused && { color: Palette.white }]}>
                   {Number(day.slice(8))}
                 </ThemedText>
                 <View style={styles.dots}>
                   {SLOTS.map((s) => (
-                    <View key={s} style={[styles.dot, { backgroundColor: picked.has(key(day, s)) ? Palette.ink : 'transparent' }]} />
+                    <View key={s} style={[styles.dot, { backgroundColor: picked.has(key(day, s)) ? Palette.accent : 'transparent' }]} />
                   ))}
                 </View>
               </Pressable>
             );
           })}
         </View>
+        </View>
 
         <View style={styles.card}>
           <View style={styles.cardHead}>
             <ThemedText type="smallBold">{formatDay(focus)}</ThemedText>
             <Pressable accessibilityRole="button" onPress={() => toggleAllDay(focus)}>
-              <ThemedText type="small" style={{ color: Palette.glacierDeep }}>
+              <ThemedText type="small" style={{ color: Palette.accentInk, fontWeight: '700' }}>
                 {SLOTS.every((s) => picked.has(key(focus, s))) ? '모두 해제' : '하루 종일 가능'}
               </ThemedText>
             </Pressable>
@@ -154,8 +157,8 @@ export default function DatesScreen() {
                   accessibilityState={{ checked: on }}
                   accessibilityLabel={`${formatDay(focus)} ${SLOT_LABEL[slot]}`}
                   onPress={() => toggle(key(focus, slot))}
-                  style={({ pressed }) => [styles.slot, on ? Neo.on : Neo.off, pressed && Neo.pressedSm]}>
-                  <ThemedText style={{ color: theme.text, fontWeight: on ? '800' : '500' }}>{SLOT_LABEL[slot]}</ThemedText>
+                  style={({ pressed }) => [styles.slot, on ? Ui.on : Ui.off, pressed && Ui.pressed]}>
+                  <ThemedText style={on ? Ui.onText : { color: theme.text }}>{SLOT_LABEL[slot]}</ThemedText>
                 </Pressable>
               );
             })}
@@ -173,17 +176,20 @@ const styles = StyleSheet.create({
   container: { flex: 1 },
   center: { flex: 1, alignItems: 'center', justifyContent: 'center' },
   content: { padding: Spacing.three, gap: Spacing.three },
+  calendar: { ...Ui.card, padding: Spacing.twoHalf, gap: Spacing.two },
   monthRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  nav: { paddingHorizontal: Spacing.three },
+  nav: { padding: Spacing.two },
+  month: { fontSize: 17, fontWeight: '700' },
   grid: { flexDirection: 'row', flexWrap: 'wrap' },
   cell: { width: `${100 / 7}%`, alignItems: 'center' },
-  weekHead: { textAlign: 'center', paddingBottom: Spacing.one },
-  sun: { color: Palette.red },
-  day: { height: 52, justifyContent: 'center', gap: 4, borderRadius: Radius.control, borderWidth: 1.5, borderColor: 'transparent' },
+  weekHead: { textAlign: 'center', paddingBottom: Spacing.two, color: Palette.muted },
+  sun: { color: Palette.accentInk },
+  day: { height: 52, justifyContent: 'center', gap: 4, borderRadius: Radius.control },
+  dayText: { fontWeight: '600' },
   dots: { flexDirection: 'row', gap: 4 },
   dot: { width: 4, height: 4, borderRadius: 2 },
-  card: { ...Neo.box, ...Neo.shadow, backgroundColor: Palette.glacierSoft, padding: Spacing.threeHalf, gap: Spacing.twoHalf, marginRight: 4 },
-  focused: { borderColor: Palette.ink, borderWidth: 2 },
+  card: { ...Ui.card, padding: Spacing.threeHalf, gap: Spacing.three },
+  focused: { backgroundColor: Palette.ink },
   cardHead: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
   slots: { flexDirection: 'row', gap: Spacing.two },
   slot: { flex: 1, height: 48, borderRadius: Radius.control, alignItems: 'center', justifyContent: 'center' },

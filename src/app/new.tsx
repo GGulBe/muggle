@@ -1,12 +1,12 @@
 import { router } from 'expo-router';
 import { useRef, useState } from 'react';
-import { Alert, Pressable, ScrollView, StyleSheet, TextInput, type ScrollViewInstance } from 'react-native';
+import { Alert, Pressable, ScrollView, StyleSheet, TextInput, View, type ScrollViewInstance } from 'react-native';
 import Animated, { FadeIn } from 'react-native-reanimated';
 
 import { Button } from '@/components/button';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
-import { Neo, Palette, Radius, Spacing } from '@/constants/theme';
+import { Palette, Radius, Spacing, Ui } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { supabase } from '@/lib/supabase';
 import { friendlyError } from '@/lib/party';
@@ -104,12 +104,7 @@ export default function NewPartyScreen() {
     });
   };
 
-  const chip = (selected: boolean) => [
-    styles.chip,
-    {
-      ...(selected ? Neo.on : Neo.off),
-    },
-  ];
+  const chip = (selected: boolean) => [styles.chip, selected ? Ui.on : Ui.off];
 
   const picked =
     mode === 'region' ? station?.name : mode === 'place' && place ? `${place.name}, ${place.stations?.name ?? ''}` : null;
@@ -120,18 +115,21 @@ export default function NewPartyScreen() {
         ref={scroll}
         contentContainerStyle={[styles.content, typing && styles.typing]}
         keyboardShouldPersistTaps="handled">
-        <ThemedText type="smallBold">어디서 만날지 정했나요?</ThemedText>
+        <ThemedText type="subtitle" style={styles.title}>어디서 만날지 정했나요?</ThemedText>
         {MODES.map((m) => (
           <Pressable
             key={m.mode}
             accessibilityRole="radio"
             accessibilityState={{ selected: mode === m.mode }}
             onPress={() => pickMode(m.mode)}
-            style={[styles.card, ...chip(mode === m.mode).slice(1)]}>
-            <ThemedText style={{ fontWeight: '800' }}>{m.title}</ThemedText>
-            <ThemedText type="small" themeColor="textSecondary">
-              {m.body}
-            </ThemedText>
+            style={({ pressed }) => [styles.card, mode === m.mode && styles.cardOn, pressed && Ui.pressed]}>
+            <View style={[styles.radio, mode === m.mode && styles.radioOn]} />
+            <View style={styles.flex}>
+              <ThemedText style={[styles.cardTitle, mode === m.mode && { color: Palette.accentInk }]}>{m.title}</ThemedText>
+              <ThemedText type="small" themeColor="textSecondary">
+                {m.body}
+              </ThemedText>
+            </View>
           </Pressable>
         ))}
 
@@ -141,10 +139,10 @@ export default function NewPartyScreen() {
               accessibilityRole="button"
               accessibilityLabel={`${picked} 선택 취소`}
               onPress={() => (mode === 'region' ? setStation(null) : setPlace(null))}
-              style={[styles.card, ...chip(true).slice(1), styles.pickedRow]}>
-              <ThemedText>{picked}</ThemedText>
-              <ThemedText type="small" themeColor="textSecondary">
-                바꾸기 ✕
+              style={[styles.card, styles.cardOn, styles.pickedRow]}>
+              <ThemedText style={[styles.flex, { fontWeight: '700' }]}>{picked}</ThemedText>
+              <ThemedText type="small" style={{ color: Palette.accentInk }}>
+                바꾸기
               </ThemedText>
             </Pressable>
           ) : (
@@ -206,7 +204,7 @@ export default function NewPartyScreen() {
 
         {mode === 'region' && (
           <>
-            <ThemedText type="smallBold">반경 {radius}km</ThemedText>
+            <ThemedText type="smallBold" themeColor="textSecondary">반경 {radius}km</ThemedText>
             <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chips}>
               {RADII.map((r) => (
                 <Pressable
@@ -215,7 +213,7 @@ export default function NewPartyScreen() {
                   accessibilityState={{ selected: radius === r }}
                   onPress={() => setRadius(r)}
                   style={chip(radius === r)}>
-                  <ThemedText type="small">{r}km</ThemedText>
+                  <ThemedText type="small" style={radius === r && Ui.onText}>{r}km</ThemedText>
                 </Pressable>
               ))}
             </ScrollView>
@@ -232,19 +230,20 @@ const styles = StyleSheet.create({
   container: { flex: 1 },
   content: { padding: Spacing.four, gap: Spacing.three },
   typing: { paddingBottom: 600 },
-  card: { borderRadius: Radius.card, padding: Spacing.three, gap: 2 },
-  pickedRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
+  title: { marginTop: Spacing.two, marginBottom: Spacing.one },
+  card: {
+    ...Ui.card, flexDirection: 'row', alignItems: 'center', gap: Spacing.three,
+    padding: Spacing.threeHalf, borderWidth: 1.5, borderColor: 'transparent',
   },
-  input: { height: 48, ...Neo.input, paddingHorizontal: Spacing.three, fontSize: 16, fontWeight: '600' },
-  row: { borderBottomWidth: 2, borderColor: Palette.ink, paddingVertical: Spacing.twoHalf, gap: 2 },
+  cardOn: { backgroundColor: Palette.accentSoft, borderColor: Palette.accent, boxShadow: 'none' },
+  cardTitle: { fontWeight: '700', fontSize: 17 },
+  // 라디오: 꺼짐 = 회색 고리, 켜짐 = 굵은 코랄 고리
+  radio: { width: 22, height: 22, borderRadius: 11, borderWidth: 2, borderColor: Palette.line, backgroundColor: Palette.white },
+  radioOn: { borderWidth: 7, borderColor: Palette.accent },
+  flex: { flex: 1, gap: 2 },
+  pickedRow: { justifyContent: 'space-between' },
+  input: { height: 52, ...Ui.input, paddingHorizontal: Spacing.three, fontSize: 16, fontWeight: '600' },
+  row: { borderBottomWidth: 1, borderColor: Palette.line, paddingVertical: Spacing.three, paddingHorizontal: Spacing.one, gap: 2 },
   chips: { gap: Spacing.two },
-  chip: {
-    borderWidth: 1,
-    borderRadius: Radius.chip,
-    paddingHorizontal: Spacing.twoHalf,
-    paddingVertical: Spacing.two,
-  },
+  chip: { borderRadius: Radius.chip, paddingHorizontal: Spacing.three, paddingVertical: Spacing.two },
 });

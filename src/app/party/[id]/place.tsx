@@ -8,7 +8,7 @@ import { Button } from '@/components/button';
 import { Station } from '@/components/station';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
-import { Neo, Palette, Radius, Spacing } from '@/constants/theme';
+import { Palette, Radius, Spacing, Ui } from '@/constants/theme';
 import { supabase } from '@/lib/supabase';
 import { friendlyError } from '@/lib/party';
 
@@ -131,15 +131,15 @@ const styles = StyleSheet.create({
   container: { flex: 1 },
   center: { flex: 1, alignItems: 'center', justifyContent: 'center' },
   content: { padding: Spacing.four, gap: Spacing.three },
-  card: { ...Neo.box, ...Neo.shadow, backgroundColor: Palette.glacier, padding: Spacing.threeHalf, gap: Spacing.one, marginRight: 4 },
+  card: { ...Ui.card, padding: Spacing.four, gap: Spacing.two },
   name: { fontSize: 26, lineHeight: 34 },
   row: { flexDirection: 'row', gap: Spacing.two },
   meta: { flexDirection: 'row', alignItems: 'center', gap: Spacing.twoHalf },
   flex: { flex: 1 },
   section: { gap: Spacing.two },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.two },
-  chip: { ...Neo.off, borderRadius: Radius.chip, paddingHorizontal: Spacing.twoHalf, paddingVertical: 6 },
-  review: { ...Neo.box, ...Neo.shadowSm, padding: Spacing.three, gap: 4, backgroundColor: Palette.white, marginRight: 2 },
-  gold: { color: Palette.slate },
+  chip: { ...Ui.off, borderRadius: Radius.chip, paddingHorizontal: Spacing.three, paddingVertical: 6 },
+  review: { ...Ui.card, borderRadius: 16, padding: Spacing.three, gap: 4 },
+  gold: { color: Palette.accent },
   panel: { padding: Spacing.three },
 });

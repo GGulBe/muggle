@@ -11,12 +11,11 @@ export type ThemedTextProps = TextProps & {
 export function ThemedText({ style, type = 'default', themeColor, ...rest }: ThemedTextProps) {
   const theme = useTheme();
 
-  // 제목(title·subtitle)은 슬레이트, 나머지는 테마 글자색. themeColor를 주면 그 색
   return <Text style={[{ color: theme[themeColor ?? 'text'] }, styles[type], themeColor && { color: theme[themeColor] }, style]} {...rest} />;
 }
 
 const styles = StyleSheet.create({
-  // 네오 브루탈리즘: 제목은 굵고 크게, 본문은 500
+  // 제목은 굵고 자간을 살짝 좁혀서 또렷하게
   small: {
     fontSize: 14,
     lineHeight: 20,
@@ -31,17 +30,20 @@ const styles = StyleSheet.create({
     fontSize: 16,
     lineHeight: 24,
     fontWeight: 500,
+    letterSpacing: -0.2,
   },
   title: {
-    fontSize: 36,
+    fontSize: 34,
     fontWeight: 800,
-    lineHeight: 44,
+    lineHeight: 42,
+    letterSpacing: -0.8,
     color: Palette.ink,
   },
   subtitle: {
-    fontSize: 28,
-    lineHeight: 36,
-    fontWeight: 800,
+    fontSize: 26,
+    lineHeight: 34,
+    fontWeight: 700,
+    letterSpacing: -0.6,
     color: Palette.ink,
   },
   link: {
@@ -51,7 +53,7 @@ const styles = StyleSheet.create({
   linkPrimary: {
     lineHeight: 30,
     fontSize: 14,
-    color: Palette.slate,
+    color: Palette.accentInk,
   },
   code: {
     fontFamily: Fonts.mono,
