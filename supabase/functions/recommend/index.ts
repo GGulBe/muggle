@@ -25,12 +25,22 @@ Deno.serve(async (req) => {
     return fail(409, 'not everyone has finished input');
   }
 
-  const [{ data: prefs }, { data: stations }, { data: edges }, { data: places }, { data: ratings }] = await Promise.all([
+  // 서버는 한 번에 최대 1000행만 준다. 가게·후기는 1000행씩 나눠 받는다
+  // deno-lint-ignore no-explicit-any
+  const all = async (query: () => any) => {
+    const out = [];
+    for (let from = 0; ; from += 1000) {
+      const { data } = await query().range(from, from + 999);
+      out.push(...(data ?? []));
+      if (!data || data.length < 1000) return out;
+    }
+  };
+  const [{ data: prefs }, stations, edges, places, ratings] = await Promise.all([
     admin.from('preferences').select('kind, target_type, target').in('user_id', members.map((m) => m.user_id)),
-    admin.from('stations').select('id, lat, lng'),
-    admin.from('station_edges').select('from_id, to_id, minutes'),
-    admin.from('places').select('id, category, station_id, lat, lng').contains('meal_types', [party.final_slot]),
-    admin.from('reviews').select('place_id, rating'),
+    all(() => admin.from('stations').select('id, lat, lng').order('id')),
+    all(() => admin.from('station_edges').select('from_id, to_id, minutes').order('from_id').order('to_id')),
+    all(() => admin.from('places').select('id, category, station_id, lat, lng').contains('meal_types', [party.final_slot]).order('id')),
+    all(() => admin.from('reviews').select('place_id, rating').order('id')),
   ]);
 
   // ponytail: 평균 별점을 매번 전체 리뷰에서 계산. 리뷰가 수만 건이 되면 뷰나 캐시 컬럼으로

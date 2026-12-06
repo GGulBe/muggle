@@ -63,7 +63,7 @@ export default function NewPartyScreen() {
       setPlaces([]);
       return;
     }
-    const { data: st } = await supabase.from('stations').select('id, name').ilike('name', `%${q}%`).order('name').limit(8);
+    const { data: st } = await supabase.from('stations').select('id, name').eq('is_hotspot', true).ilike('name', `%${q}%`).order('name').limit(8);
     if (m === 'place') {
       // 이름·종류, 또는 동네 이름으로 찾기
       const ids = (st ?? []).map((s) => s.id).join(',');
