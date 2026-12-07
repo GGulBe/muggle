@@ -33,11 +33,16 @@
     } else {
       document.getElementById('code').textContent = code;
       // 안드로이드는 intent:// 주소가 브라우저·카톡 인앱 브라우저에서 앱 열기에 더 잘 먹힌다
+      // package로 이 앱(Java 버전)만 열고, 앱이 없으면 스토어 대신 이 페이지(noapp)로 돌아온다
       var android = /Android/i.test(navigator.userAgent);
+      var noapp = new URLSearchParams(location.search).has('noapp');
+      var fallback = location.origin + location.pathname + '?code=' + code + '&noapp=1';
       btn.href = android
-        ? 'intent://join/' + code + '#Intent;scheme=muggle;end'
+        ? 'intent://join/' + code + '#Intent;scheme=muggle;package=com.cookandroid.muggle;S.browser_fallback_url='
+          + encodeURIComponent(fallback) + ';end'
         : 'muggle://join/' + code;
-      location.href = btn.href; // 바로 열어 보고, 막히면 버튼을 누르면 된다
+      if (noapp) document.getElementById('msg').textContent = 'muggle 앱이 설치되어 있지 않아요. 초대한 친구에게 설치 파일을 받아 주세요.';
+      else location.href = btn.href; // 바로 열어 보고, 막히면 버튼을 누르면 된다
     }
   </script>
 </body>
