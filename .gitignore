@@ -44,3 +44,4 @@ example
 
 # 카카오 로컬 API로 만든 데이터 (약관상 공개 저장소에 올리지 않음)
 supabase/real_data.sql
+supabase/fix_review_menus.sql
