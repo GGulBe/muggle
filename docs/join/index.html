@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>muggle 초대</title>
+  <style>
+    body { margin: 0; min-height: 100vh; display: flex; flex-direction: column; align-items: center;
+           justify-content: center; gap: 12px; font-family: -apple-system, system-ui, sans-serif;
+           background: #F5F6F8; color: #191F28; padding: 16px; box-sizing: border-box; text-align: center; }
+    strong { font-size: 20px; }
+    p { margin: 0; color: #60646C; line-height: 1.5; }
+    .code { font-size: 32px; font-weight: 700; letter-spacing: 6px; margin: 8px 0; }
+    a.btn { display: block; width: 100%; max-width: 360px; padding: 16px; border-radius: 16px; background: #191F28;
+            color: #fff; font-size: 17px; font-weight: 700; text-decoration: none; box-sizing: border-box; }
+  </style>
+</head>
+<body>
+  <strong id="title">muggle 파티에 초대받았어요</strong>
+  <div class="code" id="code"></div>
+  <a class="btn" id="open" href="#">앱에서 열기</a>
+  <p id="msg">앱이 열리지 않으면 muggle 앱 홈 화면에 위 코드를 입력해 주세요.</p>
+  <script>
+    // 카카오톡에서는 muggle:// 주소가 링크로 안 바뀌어서, 이 https 페이지가 앱 주소로 넘겨준다
+    // ?code=ABC234 → muggle://join/ABC234
+    var code = (new URLSearchParams(location.search).get('code') || '').toUpperCase();
+    var btn = document.getElementById('open');
+    if (!/^[A-Z0-9]{6}$/.test(code)) {
+      document.getElementById('title').textContent = '초대 코드가 올바르지 않아요';
+      btn.style.display = 'none';
+      document.getElementById('msg').textContent = '초대한 친구에게 링크를 다시 받아 주세요.';
+    } else {
+      document.getElementById('code').textContent = code;
+      // 안드로이드는 intent:// 주소가 브라우저·카톡 인앱 브라우저에서 앱 열기에 더 잘 먹힌다
+      var android = /Android/i.test(navigator.userAgent);
+      btn.href = android
+        ? 'intent://join/' + code + '#Intent;scheme=muggle;end'
+        : 'muggle://join/' + code;
+      location.href = btn.href; // 바로 열어 보고, 막히면 버튼을 누르면 된다
+    }
+  </script>
+</body>
+</html>
